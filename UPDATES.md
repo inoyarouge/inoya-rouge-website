@@ -1,3 +1,50 @@
+## 2026-12-15 — Supabase CLI setup
+
+**Status:** DONE
+
+Added the Supabase CLI (v3.6.0) as a dev dependency (`npm i -D supabase`), ran
+`supabase init`, logged in (the Supabase account uses **GitHub sign-in**, no
+password) and linked to project `uklyxfxuvmmypqjhzqvd` (Postgres 17, region
+ap-northeast-1).
+
+The live project already had **14 migrations** in its history (applied from the
+dashboard/MCP, never committed). Fetched them with `supabase migration fetch`
+into `supabase/migrations/` — local and remote history now match 14/14, so
+`npm run db:push` works. A full `pg_dump` snapshot of the current schema is in
+`supabase/schema.sql` (reference only, not a migration — 9 tables, 33 RLS
+policies, `rate_limit_check_and_record` function). Storage bucket
+`product-images` and its policies live in the `storage` schema and are not
+included.
+
+npm scripts: `db:login`, `db:link`, `db:pull`, `db:push`, `db:new <name>`,
+`db:types` (writes `src/lib/database.types.ts`).
+
+### Gotchas
+- `supabase login` from a terminal spawned by an AI agent fails with
+  `NonInteractiveError` (CLI detects agent env vars). Use `--agent no`.
+- No Docker on this machine, so `db pull` / `db dump` / `supabase start` fail.
+  Workaround used: PostgreSQL 17 client tools installed portably via
+  micromamba in `%LOCALAPPDATA%\pgtools\env\Library\bin`, then run the script
+  from `supabase db dump --remote --dry-run` with that `pg_dump` on PATH
+  (patch `--quote-all-identifier` → `--quote-all-identifiers`; the Windows
+  build rejects the abbreviation). EnterpriseDB downloads return 403 to winget/curl.
+- New schema changes: `npm run db:new <name>`, write SQL, `npm run db:push`,
+  then `npm run db:types`. Don't change the schema in the dashboard anymore or
+  history drifts again.
+
+### Files touched
+- `package.json`, `package-lock.json` — `supabase` dev dependency + `db:*` scripts
+- `supabase/config.jsonc`, `supabase/.gitignore`, `supabase/README.md` (new, from `supabase init`)
+- `supabase/migrations/*.sql` (14 files, fetched from live history)
+- `supabase/schema.sql` (new, schema snapshot)
+- `src/lib/database.types.ts` (new, generated)
+
+### Next
+- Optionally switch Supabase queries to the generated `Database` type
+  (`createClient<Database>(...)`) for typed table access
+
+---
+
 ## 2026-09-15 — SEO foundation: sitemap, robots.txt, Open Graph metadata
 
 **Status:** DONE
