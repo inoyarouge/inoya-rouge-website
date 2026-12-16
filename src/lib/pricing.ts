@@ -112,6 +112,22 @@ export function computePriceFromOffers(basePrice: number, offers: Offer[]): Pric
   return { original: basePrice, final, discountPercent, hasDiscount: final < basePrice }
 }
 
+/**
+ * How an offer reads: a percentage typed in admin shows as typed; a flat amount shows as its
+ * rounded share of the price it comes off ("$4.19 off" on $27.95 → "15% off"). The price
+ * maths always uses the exact amount, so final prices match what admin entered.
+ */
+export function offerAmountLabel(
+  type: 'percent' | 'flat',
+  value: number,
+  base: number,
+  formatFlat: (n: number) => string,
+): string {
+  if (type === 'percent') return `${value}%`
+  const pct = base > 0 ? Math.round((value / base) * 100) : 0
+  return pct >= 1 ? `${pct}%` : formatFlat(value)
+}
+
 export function getAvailableOffers(
   product: Product,
   variant: ProductVariant | null | undefined,
@@ -119,16 +135,15 @@ export function getAvailableOffers(
   now = new Date(),
 ): Offer[] {
   const offers: Offer[] = []
+  const mrp = variant?.price_override ?? product.base_price
+  const rupees = (n: number) => `₹${n}`
 
   if (variant && isDiscountLive(variant.discount, now)) {
     const d = variant.discount!
     offers.push({
       id: `discount:${d.id}`,
       source: 'variant',
-      label:
-        d.type === 'percent'
-          ? `${d.value}% off this shade`
-          : `₹${d.value} off this shade`,
+      label: `${offerAmountLabel(d.type, d.value, mrp, rupees)} off this shade`,
       endsAt: d.ends_at,
       discountType: d.type,
       discountValue: d.value,
@@ -140,10 +155,7 @@ export function getAvailableOffers(
     offers.push({
       id: `discount:${d.id}`,
       source: 'product',
-      label:
-        d.type === 'percent'
-          ? `${d.value}% off this product`
-          : `₹${d.value} off this product`,
+      label: `${offerAmountLabel(d.type, d.value, mrp, rupees)} off this product`,
       endsAt: d.ends_at,
       discountType: d.type,
       discountValue: d.value,

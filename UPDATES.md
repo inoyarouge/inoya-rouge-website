@@ -1,3 +1,18 @@
+## 2026-12-16 — Offers read as rounded percentages; sheet prices unchanged
+
+**Status:** DONE (code; branch `feature/global-storefront`)
+
+User wants offers shown as whole percentages while final prices stay exactly as in the client's
+sheet. A whole percent can't hit most sheet prices (15% of R469 is R398.65, not R399), so the
+12 overseas offers stay saved as flat amounts (exact prices) and only the label changes:
+a flat discount now reads as its rounded % of the MRP it applies to, e.g. "$4.19 off" →
+"15% off this product". The "Save $4.19" amount and the price maths are unchanged. Discounts
+typed as a percentage still show as typed. India ₹ discounts get the same label rule. No DB change.
+- `src/lib/pricing.ts`: `flatAsPercentLabel()`, used by `getAvailableOffers`
+- `src/lib/markets.ts`: `marketOffer` takes the MRP the offer applies to
+
+---
+
 ## 2026-12-16 — Buy Now: phone number must match the shipping country
 
 **Status:** DONE (code; user checking on preview)

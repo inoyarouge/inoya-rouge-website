@@ -1,5 +1,5 @@
 import type { MarketPrice, Offer, OverseasMarket, Product, ProductVariant, Promotion } from './types'
-import { getAvailableOffers, type PriceInfo } from './pricing'
+import { getAvailableOffers, offerAmountLabel, type PriceInfo } from './pricing'
 
 import { round2, formatMoney, type Market } from './money'
 
@@ -64,9 +64,9 @@ function percentOff(mrp: number, final: number): number {
   return mrp > 0 ? Math.round(((mrp - final) / mrp) * 100) : 0
 }
 
-function marketOffer(row: MarketPrice, scope: 'variant' | 'product', market: Market): Offer {
+function marketOffer(row: MarketPrice, scope: 'variant' | 'product', market: Market, mrp: number): Offer {
   const v = row.discount_value!
-  const amount = row.discount_type === 'percent' ? `${v}%` : formatMoney(v, market)
+  const amount = offerAmountLabel(row.discount_type!, v, mrp, (n) => formatMoney(n, market))
   return {
     id: `market:${row.id}`,
     source: scope,
@@ -100,10 +100,11 @@ export function getMarketPricing(
     }
     if (productRow?.mrp) {
       const shadeRow = findRow(variant?.market_prices, priceMarket)
+      const mrp = shadeRow?.mrp ?? productRow.mrp
       const offers: Offer[] = []
-      if (isMarketDiscountLive(shadeRow, now)) offers.push(marketOffer(shadeRow, 'variant', priceMarket))
-      if (isMarketDiscountLive(productRow, now)) offers.push(marketOffer(productRow, 'product', priceMarket))
-      return { priceMarket, mrp: shadeRow?.mrp ?? productRow.mrp, offers }
+      if (isMarketDiscountLive(shadeRow, now)) offers.push(marketOffer(shadeRow, 'variant', priceMarket, mrp))
+      if (isMarketDiscountLive(productRow, now)) offers.push(marketOffer(productRow, 'product', priceMarket, mrp))
+      return { priceMarket, mrp, offers }
     }
   }
   // India (and last-resort fallback): existing ₹ pricing and discount offers.
