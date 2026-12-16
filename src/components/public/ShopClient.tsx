@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import Image from 'next/image'
+import Image from '@/components/public/BlurImage'
 import { motion, AnimatePresence } from 'framer-motion'
 import ProductCard from '@/components/public/ProductCard'
 import PromotionBannerClient from '@/components/public/PromotionBannerClient'

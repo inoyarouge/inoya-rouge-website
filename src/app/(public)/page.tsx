@@ -1,7 +1,8 @@
 import { Suspense } from 'react'
+import ProductBlur from '@/components/public/ProductBlur'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import Image from 'next/image'
+import Image from '@/components/public/BlurImage'
 import { createPublicClient } from '@/lib/supabase/public'
 import CuratedCollectionCarousel from '@/components/public/CuratedCollectionCarousel'
 import TrustTicker from '@/components/public/TrustTicker'
@@ -85,7 +86,9 @@ async function CuratedCollection() {
           VIEW ALL
         </Link>
       </div>
-      <CuratedCollectionCarousel products={products} />
+      <ProductBlur products={products}>
+        <CuratedCollectionCarousel products={products} />
+      </ProductBlur>
     </div>
   )
 }

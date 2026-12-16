@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import Image from 'next/image'
+import Image from '@/components/public/BlurImage'
 import PromotionBannerResolver from '@/components/public/PromotionBannerResolver'
 import AnchorScroller from '@/components/public/AnchorScroller'
 import OurStoryBanner from './OurStoryBanner'

@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import Image from 'next/image'
+import Image from '@/components/public/BlurImage'
 import { Suspense } from 'react'
 import { Phone, Mail } from 'lucide-react'
 import { motion } from 'framer-motion'

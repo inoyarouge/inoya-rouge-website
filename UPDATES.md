@@ -1,3 +1,16 @@
+## 2026-12-16 — Blur-up image placeholders
+
+**Status:** IN PROGRESS (branch `feature/blur-up`)
+
+Images show a blurred preview until the full file loads. No database change.
+- Site images: `scripts/generate-blur.mjs` writes `src/lib/blur-static.json` (rerun after
+  adding or replacing a file in `public/images`)
+- Product photos: previews are made on the server on first use (`src/lib/blur.ts`) and cached,
+  so new uploads are covered automatically
+- `src/components/public/BlurImage.tsx` wraps `next/image`; public pages import it instead
+
+---
+
 ## 2026-12-16 — Database lock-down migrations
 
 **Status:** DONE (applied to the live database with `supabase db push`)

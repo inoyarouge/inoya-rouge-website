@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo, useEffect, useRef } from 'react'
-import Image from 'next/image'
+import Image from '@/components/public/BlurImage'
 import type { Product, ProductVariant, Promotion, Offer } from '@/lib/types'
 import { computePriceFromOffers, formatINR, getAvailableOffers } from '@/lib/pricing'
 import BuyNowModal from './BuyNowModal'
