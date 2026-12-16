@@ -3,20 +3,36 @@ import { unstable_cache } from 'next/cache'
 import sharp from 'sharp'
 import type { Product } from '@/lib/types'
 
-// Upload paths are timestamped, so a URL always means the same picture: cache forever.
-// A failure throws, so nothing is cached and the next render tries again.
+const MAX_BYTES = 8 * 1024 * 1024
+
+// Only this project's public product photos are fetched, whatever the database holds.
+function allowedPrefix(): string | null {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL
+  return base ? `${base.replace(/\/+$/, '')}/storage/v1/object/public/product-images/` : null
+}
+
+// Upload paths are timestamped, so a URL keeps meaning the same picture. Failures are cached
+// too (as ''), so a missing file or a storage outage can't slow every page down; each entry
+// is refreshed in the background after 6 hours.
 const blurFor = unstable_cache(
-  async (url: string) => {
-    const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(4000) })
-    if (!res.ok) throw new Error('image fetch failed')
-    const data = await sharp(Buffer.from(await res.arrayBuffer()))
-      .resize(10)
-      .webp({ quality: 40 })
-      .toBuffer()
-    return `data:image/webp;base64,${data.toString('base64')}`
+  async (url: string): Promise<string> => {
+    try {
+      const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(3000) })
+      const declared = Number(res.headers.get('content-length') ?? 0)
+      if (!res.ok || declared > MAX_BYTES) return ''
+      const body = Buffer.from(await res.arrayBuffer())
+      if (body.length > MAX_BYTES) return ''
+      const data = await sharp(body, { limitInputPixels: 40_000_000 })
+        .resize(10)
+        .webp({ quality: 40 })
+        .toBuffer()
+      return `data:image/webp;base64,${data.toString('base64')}`
+    } catch {
+      return ''
+    }
   },
-  ['image-blur-v1'],
-  { revalidate: false },
+  ['image-blur-v2'],
+  { revalidate: 6 * 60 * 60 },
 )
 
 /** Previews for every photo of these products, keyed by image URL. Best effort. */
@@ -29,15 +45,20 @@ export async function productBlurMap(products: Product[]): Promise<Record<string
     }
   }
 
+  const prefix = allowedPrefix()
   const map: Record<string, string> = {}
+  if (!prefix) return map
   await Promise.all(
-    [...urls].map(async (url) => {
-      try {
-        map[url] = await blurFor(url)
-      } catch {
-        // No preview: the image just loads as before.
-      }
-    }),
+    [...urls]
+      .filter((url) => url.startsWith(prefix))
+      .map(async (url) => {
+        try {
+          const blur = await blurFor(url)
+          if (blur) map[url] = blur
+        } catch {
+          // No preview: the image just loads as before.
+        }
+      }),
   )
   return map
 }

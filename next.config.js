@@ -1,5 +1,10 @@
 /** @type {import('next').NextConfig} */
 
+if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
+  throw new Error('NEXT_PUBLIC_SUPABASE_URL is required to build (next/image allow-list)')
+}
+const supabaseHost = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
+
 const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -43,11 +48,13 @@ const nextConfig = {
     qualities: [60, 65, 70, 75, 80],
     deviceSizes: [640, 750, 828, 1080, 1200, 1440, 1920],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
+    // Only this project's product photos. A wildcard host would let anyone resize images
+    // from any Supabase project through this site, on this site's bill.
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: '*.supabase.co',
-        pathname: '/**',
+        hostname: supabaseHost,
+        pathname: '/storage/v1/object/public/product-images/**',
       },
     ],
     // Off: the SVG optimizer path has had RCE advisories (GHSA-2464-fhr4-w9xw). All SVGs
