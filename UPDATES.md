@@ -1,3 +1,19 @@
+## 2026-12-16 — Public sign-ups turned off on the Supabase project
+
+**Status:** DONE (live project)
+
+Anyone with the public anon key could register a user in the site's login system (no rights:
+every admin page and write requires `admin_users`). Nothing in `src/` uses sign-up.
+- `supabase config pull` → `enable_signup: false` → `config diff` (only that + an empty
+  `password_requirements`, same as unset) → `config push --yes` (auth only, rest up to date).
+- Verified: `/auth/v1/settings` → `disable_signup: true`; a sign-up attempt → 422 `signup_disabled`.
+- `supabase/config.jsonc` now mirrors the live project (was local defaults). Watch out: pushing the
+  old file would have set `site_url` to 127.0.0.1 and turned off live email confirmations and TOTP.
+- Open (not changed): live `site_url` is `http://localhost:3000`, so links in emails sent from the
+  dashboard (e.g. password recovery) point to localhost. Set it to `https://inoya.in` if needed.
+
+---
+
 ## 2026-12-16 — Offers read as rounded percentages; sheet prices unchanged
 
 **Status:** DONE (code; branch `feature/global-storefront`)
