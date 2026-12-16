@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion'
 import CommunityStoryForm from '@/components/public/CommunityStoryForm'
 import type { Testimonial } from '@/lib/types'
-import Image from 'next/image'
+import Image from '@/components/public/BlurImage'
 import React from 'react'
 
 export default function CommunityClient({

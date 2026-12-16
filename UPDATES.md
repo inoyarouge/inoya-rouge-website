@@ -1,3 +1,47 @@
+## 2026-12-16 — Blur-up image placeholders
+
+**Status:** DONE (checked on preview, merged to `main`)
+
+Images show a blurred preview until the full file loads. No database change.
+- Site images: `scripts/generate-blur.mjs` writes `src/lib/blur-static.json` (rerun after
+  adding or replacing a file in `public/images`)
+- Product photos: previews are made on the server on first use (`src/lib/blur.ts`) and cached,
+  so new uploads are covered automatically
+- `src/components/public/BlurImage.tsx` wraps `next/image`; public pages import it instead
+
+---
+
+## 2026-12-16 — Database lock-down migrations
+
+**Status:** DONE (applied to the live database with `supabase db push`)
+
+- `20261216100000`: length limits on new testimonials; drop the unused anon insert policy
+  on `rate_limits`
+- `20261216110000`: anon can read only the rendered testimonial columns; testimonial inserts
+  and the rate-limit function are service-role only; anon has no table writes; the
+  product-images bucket is admin-list only, limited to 5 MB JPEG/PNG/WebP
+- Verified with the anon key after the push, and a live form submission works
+- Do not roll the app back to a build older than `d8f5336`: it reads testimonials with
+  `select(*)` and writes with the anon key, both of which are now refused
+
+---
+
+## 2026-12-16 — Security hotfix for production (main)
+
+**Status:** IN PROGRESS (branch `hotfix/security-2026-12-16`)
+
+Cut from `main` so the live site gets the fixes without waiting for the Global Storefront merge.
+- `next` 15.5.15 → 15.5.29 + `npm audit fix`
+- `next.config.js`: `dangerouslyAllowSVG: false`, CSP without `unsafe-eval` in production,
+  plus `object-src`, `base-uri`, `form-action`, `frame-ancestors`
+- Testimonial form writes go through a server-only client (`src/lib/supabase/service.ts`)
+  after validation and the rate limit; needs `SUPABASE_SERVICE_ROLE_KEY` (server-only, never
+  `NEXT_PUBLIC_`) in `.env.local` and Vercel
+- `TestimonialList` selects only the columns it renders
+
+Files: `package.json`, `package-lock.json`, `next.config.js`,
+`src/app/(public)/community/actions.ts`, `src/components/public/TestimonialList.tsx`,
+`src/lib/supabase/service.ts`.
 ## 2026-12-16 — Security go-live: hotfix → preview → main → DB lock-down
 
 **Status:** IN PROGRESS

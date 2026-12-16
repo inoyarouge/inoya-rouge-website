@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo, useEffect, useRef, useId } from 'react'
-import Image from 'next/image'
+import Image from '@/components/public/BlurImage'
 import type { Product, ProductVariant, Promotion, Offer } from '@/lib/types'
 import { getMarketPricing, priceWithOffers, withMarketMrp } from '@/lib/markets'
 import { useMarket } from '@/lib/useMarket'

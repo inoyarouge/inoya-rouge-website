@@ -1,6 +1,6 @@
 "use client"
 
-import Image from 'next/image'
+import Image from '@/components/public/BlurImage'
 import Link from 'next/link'
 import { Suspense } from 'react'
 import Navbar from '@/components/public/Navbar'

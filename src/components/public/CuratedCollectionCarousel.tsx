@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, useEffect } from 'react'
-import Image from 'next/image'
+import Image from '@/components/public/BlurImage'
 import ProductCard from '@/components/public/ProductCard'
 import type { Product } from '@/lib/types'
 

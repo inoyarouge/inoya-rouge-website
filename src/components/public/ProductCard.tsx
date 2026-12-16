@@ -1,6 +1,6 @@
 'use client'
 
-import Image from 'next/image'
+import Image from '@/components/public/BlurImage'
 import Link from 'next/link'
 import { useState } from 'react'
 import type { Product, ProductVariant } from '@/lib/types'

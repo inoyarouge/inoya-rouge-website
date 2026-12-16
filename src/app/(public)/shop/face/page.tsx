@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import ProductBlur from '@/components/public/ProductBlur'
 import type { Metadata } from 'next'
 import { createPublicClient } from '@/lib/supabase/public'
 import ShopClient from '@/components/public/ShopClient'
@@ -66,7 +67,11 @@ async function ShopDataWrapper() {
   const collections = (collectionsRes.data ?? []) as Collection[]
   const promotions = (promotionsRes.data ?? []) as Promotion[]
 
-  return <ShopClient products={products} collections={collections} promotions={promotions} initialCategory="Face" />
+  return (
+    <ProductBlur products={products}>
+      <ShopClient products={products} collections={collections} promotions={promotions} initialCategory="Face" />
+    </ProductBlur>
+  )
 }
 
 export default function FacePage() {

@@ -1,4 +1,5 @@
 import { Suspense, cache } from 'react'
+import ProductBlur from '@/components/public/ProductBlur'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { createPublicClient } from '@/lib/supabase/public'
@@ -113,9 +114,11 @@ async function RelatedProducts({
     <section className="max-w-6xl 2xl:max-w-[1400px] mx-auto px-4 py-8 md:py-16">
       <h2 className="font-serif text-xl md:text-2xl mb-4 md:mb-6">You May Also Like</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 md:gap-x-6 gap-y-8 md:gap-y-12">
-        {products.map(p => (
-          <ProductCard key={p.id} product={p} variant="shop" />
-        ))}
+        <ProductBlur products={products}>
+          {products.map(p => (
+            <ProductCard key={p.id} product={p} variant="shop" />
+          ))}
+        </ProductBlur>
       </div>
     </section>
   )
@@ -151,7 +154,9 @@ export default async function ProductDetailPage({
       <PromotionBannerResolver category={product.category} />
       {/* Hero section with gradient background. The PDP description + accordion
           resolve per selected shade (with product-level fallback) inside ShadeSelector. */}
-      <ShadeSelector variants={product.variants ?? []} product={product} promotions={activePromotions} />
+      <ProductBlur products={[product]}>
+        <ShadeSelector variants={product.variants ?? []} product={product} promotions={activePromotions} />
+      </ProductBlur>
 
       {/* Related products */}
       <Suspense fallback={<SkeletonRelated />}>
