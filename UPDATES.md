@@ -1,6 +1,6 @@
 ## 2026-12-16 — Blur-up image placeholders
 
-**Status:** IN PROGRESS (branch `feature/blur-up`)
+**Status:** DONE (checked on preview, merged to `main`)
 
 Images show a blurred preview until the full file loads. No database change.
 - Site images: `scripts/generate-blur.mjs` writes `src/lib/blur-static.json` (rerun after
