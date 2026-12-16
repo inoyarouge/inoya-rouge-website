@@ -1,3 +1,16 @@
+## 2026-12-16 — Hardening after review
+
+**Status:** DONE
+
+- `next.config.js`: `next/image` accepts only this project's `product-images` bucket (was any
+  `*.supabase.co` host). The host comes from `NEXT_PUBLIC_SUPABASE_URL`, which the build now
+  requires.
+- `src/lib/blur.ts`: previews are made only for this project's public product photos,
+  with an 8 MB / 40 MP cap and a 3 s timeout. Failures are cached as "no preview" and every
+  entry refreshes after 6 h, so a missing file or storage outage can't slow pages down.
+
+---
+
 ## 2026-12-16 — Blur-up image placeholders
 
 **Status:** DONE (checked on preview, merged to `main`)
