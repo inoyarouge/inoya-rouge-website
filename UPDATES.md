@@ -1,3 +1,15 @@
+## 2026-12-16 — To do later (parked by the user)
+
+**Status:** PENDING (not started; user will come back to these)
+
+- **Admin "forgot password" flow:** a reset page on the site (request + set new password) and
+  set the Supabase Auth `site_url` to `https://inoya.in` (now `http://localhost:3000`, so links in
+  emails sent from the dashboard point to localhost). Until then, reset an admin password for them.
+- **Admin two-step login (TOTP MFA):** enrol screen + AAL2 check in middleware/`requireAdmin`.
+  TOTP is already enabled on the project; nothing in the site uses it yet.
+
+---
+
 ## 2026-12-16 — Public sign-ups turned off on the Supabase project
 
 **Status:** DONE (live project)
