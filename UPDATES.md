@@ -1,3 +1,19 @@
+## 2026-12-16 — Buy Now: phone number must match the shipping country
+
+**Status:** DONE (code; user checking on preview)
+
+User found the overseas form accepted any number for any country (it only checked "+" and
+7–15 digits; Country was free text).
+- Overseas: Country is a dropdown (ISO code, pre-selected from the geo cookie, else from the
+  market). The phone box shows that country's dialling code and the number is checked with
+  `libphonenumber-js/mobile` (real mobile-number rules); it must belong to the chosen country.
+  The library is loaded only when the overseas form opens, so product pages stay light.
+  The WhatsApp message carries the number in international format.
+- UAE postcode is optional by shipping country (was by market).
+- India: mobile must be 10 digits starting 6–9 (was any 10 digits). Leading +91/0 allowed.
+
+---
+
 ## 2026-12-16 — Hardening after review
 
 **Status:** DONE

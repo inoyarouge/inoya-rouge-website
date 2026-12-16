@@ -7,6 +7,10 @@ import { formatINR, type PriceInfo } from '@/lib/pricing'
 import { MARKETS, formatMoneyCode, round2, type Market } from '@/lib/markets'
 import { readCountryCookie } from '@/lib/useMarket'
 
+// Loaded only when the overseas form opens: real per-country mobile number rules.
+type PhoneLib = typeof import('libphonenumber-js/mobile')
+type CountryCode = import('libphonenumber-js/mobile').CountryCode
+
 interface BuyNowModalProps {
   isOpen: boolean
   onClose: () => void
@@ -52,6 +56,20 @@ function countryName(code: string | null): string {
   }
 }
 
+// Used when the geo cookie is missing (e.g. the ?market= QA switch on previews).
+const MARKET_DEFAULT_COUNTRY: Partial<Record<Market, string>> = { us: 'US', ae: 'AE', za: 'ZA' }
+
+/** Checks a number against the shipping country's rules; returns it in international format. */
+function checkOverseasPhone(lib: PhoneLib, raw: string, country: string): string | null {
+  const s = raw.trim()
+  if (!s || !lib.isSupportedCountry(country)) return null
+  const p = s.startsWith('+')
+    ? lib.parsePhoneNumberFromString(s)
+    : lib.parsePhoneNumberFromString(s, country as CountryCode)
+  if (!p || !p.isValid() || p.country !== country) return null
+  return p.formatInternational()
+}
+
 type GeoStatus = 'idle' | 'locating' | 'denied' | 'failed' | 'filled'
 
 const WHATSAPP_NUMBER = '919836048717'
@@ -73,12 +91,40 @@ export default function BuyNowModal({
   const [geoStatus, setGeoStatus] = useState<GeoStatus>('idle')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const firstInputRef = useRef<HTMLInputElement | null>(null)
+  const [phoneLib, setPhoneLib] = useState<PhoneLib | null>(null)
 
-  // Overseas: pre-fill the country from the geo cookie (editable, e.g. ordering for a friend).
+  // Overseas: load the phone rules, then pre-select the country (ISO code) from the geo
+  // cookie, else from the market. Editable, e.g. ordering for a friend abroad.
   useEffect(() => {
     if (!isOpen || isIndia) return
-    setForm(prev => (prev.country ? prev : { ...prev, country: countryName(readCountryCookie()) }))
-  }, [isOpen, isIndia])
+    let cancelled = false
+    import('libphonenumber-js/mobile')
+      .then(lib => {
+        if (cancelled) return
+        setPhoneLib(lib)
+        const guess = readCountryCookie() ?? MARKET_DEFAULT_COUNTRY[market] ?? ''
+        setForm(prev =>
+          prev.country || !guess || !lib.isSupportedCountry(guess) ? prev : { ...prev, country: guess },
+        )
+      })
+      .catch(() => {
+        // Stays null: submit shows an error instead of sending an unchecked number.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isOpen, isIndia, market])
+
+  const countryOptions = phoneLib
+    ? phoneLib
+        .getCountries()
+        .map(code => ({ code, name: countryName(code) }))
+        .sort((a, b) => a.name.localeCompare(b.name))
+    : []
+  const dialCode =
+    phoneLib && form.country && phoneLib.isSupportedCountry(form.country)
+      ? `+${phoneLib.getCountryCallingCode(form.country as CountryCode)}`
+      : null
 
   useEffect(() => {
     if (!isOpen) return
@@ -133,7 +179,7 @@ export default function BuyNowModal({
             city: city || prev.city,
             state: a.state || prev.state,
             pincode: a.postcode || prev.pincode,
-            country: isIndia ? prev.country : a.country || countryName(a.country_code?.toUpperCase() ?? null) || prev.country,
+            country: isIndia ? prev.country : a.country_code?.toUpperCase() || prev.country,
           }))
           setGeoStatus('filled')
         } catch {
@@ -154,23 +200,25 @@ export default function BuyNowModal({
     if (!form.addressLine1.trim()) next.addressLine1 = 'Required'
     if (!form.city.trim()) next.city = 'Required'
     if (isIndia) {
-      const phoneDigits = form.phone.replace(/\D/g, '').replace(/^91/, '')
-      if (phoneDigits.length !== 10) next.phone = 'Enter a 10-digit Indian mobile number'
+      // Allow a leading +91 / 91 / 0; Indian mobiles are 10 digits starting 6–9.
+      const phoneDigits = form.phone.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '')
+      if (!/^[6-9]\d{9}$/.test(phoneDigits)) next.phone = 'Enter a valid 10-digit Indian mobile number'
       if (!form.state.trim()) next.state = 'Required'
       if (!/^\d{6}$/.test(form.pincode.trim())) next.pincode = 'Enter a 6-digit pincode'
     } else {
-      const phone = form.phone.trim()
-      const digits = phone.replace(/\D/g, '')
-      if (!/^\+[\d\s()-]+$/.test(phone) || digits.length < 7 || digits.length > 15) {
-        next.phone = 'Enter your number with country code, e.g. +971 50 123 4567'
+      if (!form.country) {
+        next.country = 'Choose a country'
+      } else if (!phoneLib) {
+        next.phone = 'Still loading, please try again in a moment'
+      } else if (!checkOverseasPhone(phoneLib, form.phone, form.country)) {
+        next.phone = `Enter a valid ${countryName(form.country)} mobile number`
       }
       const postcode = form.pincode.trim()
       // Most UAE addresses have no postcode; everywhere else it's required.
-      if (!postcode && market !== 'ae') next.pincode = 'Required'
+      if (!postcode && form.country !== 'AE') next.pincode = 'Required'
       else if (postcode && !/^[A-Za-z0-9][A-Za-z0-9 -]{1,11}$/.test(postcode)) {
         next.pincode = 'Enter a valid postcode'
       }
-      if (!form.country.trim()) next.country = 'Required'
     }
     setErrors(next)
     return Object.keys(next).length === 0
@@ -215,11 +263,11 @@ export default function BuyNowModal({
       `${priceLine}\n\n` +
       `Shipping to:\n` +
       `${form.fullName.trim()}\n` +
-      `${form.phone.trim()}\n` +
+      `${(!isIndia && phoneLib && checkOverseasPhone(phoneLib, form.phone, form.country)) || form.phone.trim()}\n` +
       `${form.addressLine1.trim()}\n` +
       (line2 ? `${line2}\n` : '') +
       cityLine +
-      (isIndia ? '' : `\n${form.country.trim()}\n\nMarket: ${MARKETS[market].label} · prices in ${MARKETS[priceMarket].currency}`)
+      (isIndia ? '' : `\n${countryName(form.country)}\n\nMarket: ${MARKETS[market].label} · prices in ${MARKETS[priceMarket].currency}`)
 
     const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
     window.open(url, '_blank', 'noopener,noreferrer')
@@ -309,15 +357,62 @@ export default function BuyNowModal({
                 inputRef={firstInputRef}
                 autoComplete="name"
               />
-              <Field
-                label="Phone"
-                value={form.phone}
-                onChange={updateField('phone')}
-                error={errors.phone}
-                placeholder={isIndia ? '10-digit mobile number' : '+971 50 123 4567'}
-                inputMode="tel"
-                autoComplete="tel"
-              />
+              {!isIndia && (
+                <label className="block">
+                  <span className="text-[12px] text-gray-600 mb-1.5 block uppercase tracking-wider">
+                    Country
+                  </span>
+                  <select
+                    value={form.country}
+                    onChange={e => updateField('country')(e.target.value)}
+                    disabled={!phoneLib}
+                    autoComplete="country"
+                    aria-invalid={!!errors.country}
+                    className={`w-full border ${errors.country ? 'border-red-400' : 'border-gray-200'} bg-white px-3 py-2.5 text-[14px] text-gray-900 outline-none focus:border-burgundy transition-colors disabled:text-gray-400`}
+                  >
+                    <option value="">{phoneLib ? 'Choose a country' : 'Loading…'}</option>
+                    {countryOptions.map(c => (
+                      <option key={c.code} value={c.code}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.country && <span className="text-[11px] text-red-500 mt-1 block">{errors.country}</span>}
+                </label>
+              )}
+              {isIndia ? (
+                <Field
+                  label="Phone"
+                  value={form.phone}
+                  onChange={updateField('phone')}
+                  error={errors.phone}
+                  placeholder="10-digit mobile number"
+                  inputMode="tel"
+                  autoComplete="tel"
+                />
+              ) : (
+                <label className="block">
+                  <span className="text-[12px] text-gray-600 mb-1.5 block uppercase tracking-wider">
+                    Mobile number
+                  </span>
+                  <div className={`flex border ${errors.phone ? 'border-red-400' : 'border-gray-200'} bg-white focus-within:border-burgundy transition-colors`}>
+                    <span className="flex items-center px-3 text-[14px] text-gray-600 border-r border-gray-200 bg-gray-50 select-none">
+                      {dialCode ?? '+'}
+                    </span>
+                    <input
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel-national"
+                      value={form.phone}
+                      onChange={e => updateField('phone')(e.target.value)}
+                      placeholder={form.country ? 'Mobile number' : 'Choose a country first'}
+                      aria-invalid={!!errors.phone}
+                      className="flex-1 min-w-0 px-3 py-2.5 text-[14px] text-gray-900 outline-none bg-transparent"
+                    />
+                  </div>
+                  {errors.phone && <span className="text-[11px] text-red-500 mt-1 block">{errors.phone}</span>}
+                </label>
+              )}
               <Field
                 label="Address Line 1"
                 value={form.addressLine1}
@@ -348,22 +443,13 @@ export default function BuyNowModal({
                 />
               </div>
               <Field
-                label={isIndia ? 'Pincode' : market === 'ae' ? 'Postcode (optional)' : 'Postcode / ZIP'}
+                label={isIndia ? 'Pincode' : form.country === 'AE' ? 'Postcode (optional)' : 'Postcode / ZIP'}
                 value={form.pincode}
                 onChange={updateField('pincode')}
                 error={errors.pincode}
                 inputMode={isIndia ? 'numeric' : 'text'}
                 autoComplete="postal-code"
               />
-              {!isIndia && (
-                <Field
-                  label="Country"
-                  value={form.country}
-                  onChange={updateField('country')}
-                  error={errors.country}
-                  autoComplete="country-name"
-                />
-              )}
 
               <button
                 type="submit"
