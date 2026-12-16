@@ -1,6 +1,8 @@
 'use client'
 
-import { computePriceStandalone, formatINR } from '@/lib/pricing'
+import { computePriceStandalone } from '@/lib/pricing'
+import { MARKETS, formatMoney, type Market } from '@/lib/money'
+import { isoToLocalInput } from '@/lib/datetime'
 
 export default function DiscountSection({
   basePrice,
@@ -16,6 +18,7 @@ export default function DiscountSection({
   setEndsAt,
   label = 'Apply a discount to this product',
   radioGroupName = 'discount_type_radio',
+  market = 'in',
 }: {
   basePrice: string
   enabled: boolean
@@ -30,11 +33,27 @@ export default function DiscountSection({
   setEndsAt: (s: string) => void
   label?: string
   radioGroupName?: string
+  /** Currency for the flat option and the preview. */
+  market?: Market
 }) {
   const baseNum = parseFloat(basePrice) || 0
   const valueNum = parseFloat(value) || 0
   const preview = computePriceStandalone(baseNum, enabled, type, valueNum)
   const disabled = !enabled
+  const currencyLabel = MARKETS[market].prefix.trim() || MARKETS[market].currency
+
+  // Switching % ⇄ flat converts the value so the discounted price stays (almost) the same:
+  // €4.04 off €26.99 ⇄ 14.97%. Inputs allow 2 decimals, so the result is rounded to 2.
+  function switchType(next: 'percent' | 'flat') {
+    if (next === type) return
+    const v = parseFloat(value)
+    if (baseNum > 0 && v > 0) {
+      const converted = next === 'percent' ? (v / baseNum) * 100 : (baseNum * v) / 100
+      const rounded = Math.round((converted + Number.EPSILON) * 100) / 100
+      setValue(String(rounded))
+    }
+    setType(next)
+  }
   const fieldCls = `mt-1.5 block w-full border border-gray-300 rounded-md px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#720B0B]/40 focus:border-[#720B0B] transition-shadow shadow-sm disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed`
 
   return (
@@ -60,7 +79,7 @@ export default function DiscountSection({
                   name={radioGroupName}
                   value="percent"
                   checked={type === 'percent'}
-                  onChange={() => setType('percent')}
+                  onChange={() => switchType('percent')}
                   disabled={disabled}
                   className="sr-only peer"
                 />
@@ -74,12 +93,12 @@ export default function DiscountSection({
                   name={radioGroupName}
                   value="flat"
                   checked={type === 'flat'}
-                  onChange={() => setType('flat')}
+                  onChange={() => switchType('flat')}
                   disabled={disabled}
                   className="sr-only peer"
                 />
                 <span className="block text-center py-2 text-sm border border-gray-300 rounded-md cursor-pointer peer-checked:bg-[#720B0B] peer-checked:text-white peer-checked:border-[#720B0B] peer-disabled:cursor-not-allowed transition-colors">
-                  Flat (₹)
+                  Flat ({currencyLabel})
                 </span>
               </label>
             </div>
@@ -87,7 +106,7 @@ export default function DiscountSection({
 
           <label className="block">
             <span className="text-xs font-medium text-gray-600 uppercase tracking-wide">
-              {type === 'percent' ? 'Discount %' : 'Discount (₹)'}
+              {type === 'percent' ? 'Discount (%)' : `Discount (${currencyLabel})`}
             </span>
             <input
               type="number"
@@ -131,9 +150,9 @@ export default function DiscountSection({
         {enabled && preview.hasDiscount && baseNum > 0 && (
           <div className="mt-2 p-3 bg-white border border-gray-200 rounded text-sm">
             <span className="text-gray-500">Preview:</span>{' '}
-            <span className="text-gray-400 line-through">{formatINR(preview.original)}</span>
+            <span className="text-gray-400 line-through">{formatMoney(preview.original, market)}</span>
             {' → '}
-            <span className="font-semibold text-[#720B0B]">{formatINR(preview.final)}</span>
+            <span className="font-semibold text-[#720B0B]">{formatMoney(preview.final, market)}</span>
             <span className="ml-2 text-xs text-gray-500">(−{preview.discountPercent}%)</span>
           </div>
         )}
@@ -143,9 +162,26 @@ export default function DiscountSection({
 }
 
 export function toDatetimeLocal(iso: string | null | undefined): string {
-  if (!iso) return ''
-  const d = new Date(iso)
-  if (isNaN(d.getTime())) return ''
-  const pad = (n: number) => n.toString().padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return isoToLocalInput(iso)
+}
+
+/** Browser-side check of the discount fields. Returns a readable error, or null. */
+export function validateDiscountInput(
+  enabled: boolean,
+  type: 'percent' | 'flat',
+  value: string,
+  startsAt: string,
+  endsAt: string,
+  mrp?: number,
+): string | null {
+  if (!enabled) return null
+  const v = parseFloat(value)
+  if (!v || v <= 0) return 'Discount value must be greater than 0.'
+  if (!/^\d+(\.\d{1,2})?$/.test(value.trim())) return 'Discount value can have at most 2 decimals.'
+  if (type === 'percent' && v > 100) return 'A percent discount cannot exceed 100.'
+  if (type === 'flat' && mrp != null && mrp > 0 && v >= mrp) return 'A flat discount must be less than the MRP.'
+  if (startsAt && endsAt && new Date(startsAt) >= new Date(endsAt)) {
+    return 'The discount must end after it starts.'
+  }
+  return null
 }

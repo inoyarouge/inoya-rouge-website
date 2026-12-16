@@ -204,3 +204,17 @@
     opacity: 1;
   }
 }
+
+/* --- Global Storefront: per-market prices ---------------------------------------------
+   Every price is rendered once per market as [data-mp="xx"]; the head boot script sets
+   <html data-market> from the geo cookie before first paint, and these rules hide every
+   other market's span. Hiding (not forcing a display value) keeps each element's own
+   display. Without the attribute (no JS) India's price shows. */
+html:not([data-market]) [data-mp]:not([data-mp="in"]),
+html[data-market="in"] [data-mp]:not([data-mp="in"]),
+html[data-market="us"] [data-mp]:not([data-mp="us"]),
+html[data-market="eu"] [data-mp]:not([data-mp="eu"]),
+html[data-market="za"] [data-mp]:not([data-mp="za"]),
+html[data-market="ae"] [data-mp]:not([data-mp="ae"]) {
+  display: none !important;
+}

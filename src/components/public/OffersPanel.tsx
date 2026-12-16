@@ -2,7 +2,7 @@
 
 import type { Offer } from '@/lib/types'
 import { Tag, Check } from 'lucide-react'
-import { formatINR } from '@/lib/pricing'
+import { formatMoney, type Market } from '@/lib/markets'
 
 function formatEndDate(iso: string): string {
   const d = new Date(iso)
@@ -14,12 +14,22 @@ export default function OffersPanel({
   appliedOfferIds,
   onToggle,
   savings,
+  market,
+  priceMarket,
 }: {
   offers: Offer[]
   appliedOfferIds: string[]
   onToggle: (offerId: string) => void
   savings: number
+  /** null until hydrated. */
+  market: Market | null
+  /** Currency the amounts are in. */
+  priceMarket: Market
 }) {
+  if (!market) {
+    return <div className="border border-gray-200 p-4 min-h-[56px]" aria-busy="true" />
+  }
+
   if (offers.length === 0) {
     return (
       <div className="border border-gray-200 p-4 text-sm text-gray-500 text-center">
@@ -37,7 +47,7 @@ export default function OffersPanel({
           <span className="uppercase tracking-[0.1em]">
             {appliedCount} offer{appliedCount > 1 ? 's' : ''} applied
           </span>
-          <span className="font-medium">Save {formatINR(savings)}</span>
+          <span className="font-medium">Save {formatMoney(savings, priceMarket)}</span>
         </div>
       )}
       <div className="divide-y divide-gray-100">
@@ -67,9 +77,9 @@ export default function OffersPanel({
                 onClick={() => onToggle(offer.id)}
                 aria-pressed={isApplied}
                 title={isApplied ? 'Tap to remove this offer' : 'Apply this offer'}
-                className={`group/btn shrink-0 text-[11px] uppercase tracking-[0.15em] px-3 py-2 border ${isApplied
+                className={`group/btn shrink-0 min-h-[44px] text-[11px] uppercase tracking-[0.15em] px-4 py-2 border transition-colors duration-300 ${isApplied
                     ? 'border-burgundy bg-burgundy text-white'
-                    : 'border-gray-300 text-burgundy hover:border-burgundy hover:bg-burgundy/5 transition-colors'
+                    : 'border-gray-300 text-burgundy hover:border-burgundy hover:bg-burgundy/5'
                   }`}
               >
                 <span className="relative inline-block after:absolute after:-bottom-0.5 after:left-0 after:h-[1px] after:w-full after:origin-bottom-right after:scale-x-0 after:bg-current after:transition-transform after:duration-500 group-hover/btn:after:origin-bottom-left group-hover/btn:after:scale-x-100">

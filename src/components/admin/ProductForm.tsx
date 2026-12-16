@@ -4,7 +4,13 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Product, Collection } from '@/lib/types'
 import { createProduct, updateProduct } from '@/app/admin/(protected)/products/actions'
-import DiscountSection, { toDatetimeLocal } from './DiscountSection'
+import DiscountSection, { toDatetimeLocal, validateDiscountInput } from './DiscountSection'
+import MarketPricesSection, {
+  initialMarketRows,
+  serializeMarketRows,
+  validateMarketRows,
+} from './MarketPricesSection'
+import { localInputToIso } from '@/lib/datetime'
 import { Loader2 } from 'lucide-react'
 
 export default function ProductForm({
@@ -40,9 +46,20 @@ export default function ProductForm({
   const [discountValue, setDiscountValue] = useState(existingDiscount?.value?.toString() ?? '')
   const [discountStartsAt, setDiscountStartsAt] = useState(toDatetimeLocal(existingDiscount?.starts_at))
   const [discountEndsAt, setDiscountEndsAt] = useState(toDatetimeLocal(existingDiscount?.ends_at))
+  const [marketRows, setMarketRows] = useState(() => initialMarketRows(product?.market_prices))
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+
+    // Validate everything in the browser first: Next.js hides Server Action error
+    // messages in production builds, so server-side errors would only say "failed".
+    const validationError =
+      validateDiscountInput(discountEnabled, discountType, discountValue, discountStartsAt, discountEndsAt, parseFloat(basePrice)) ??
+      validateMarketRows(marketRows, true)
+    if (validationError) {
+      setError(validationError)
+      return
+    }
 
     const formData = new FormData()
     formData.set('name', name)
@@ -61,8 +78,9 @@ export default function ProductForm({
     formData.set('discount_enabled', discountEnabled ? '1' : '')
     formData.set('discount_type', discountType)
     formData.set('discount_value', discountValue)
-    formData.set('discount_starts_at', discountStartsAt)
-    formData.set('discount_ends_at', discountEndsAt)
+    formData.set('discount_starts_at', localInputToIso(discountStartsAt))
+    formData.set('discount_ends_at', localInputToIso(discountEndsAt))
+    formData.set('market_prices', serializeMarketRows(marketRows))
 
     setError(null)
     startTransition(async () => {
@@ -106,7 +124,7 @@ export default function ProductForm({
         </label>
 
         <label className="block">
-          <span className="text-sm font-medium text-gray-700">Base Price (₹) *</span>
+          <span className="text-sm font-medium text-gray-700">MRP (₹) *</span>
           <input
             type="number"
             required
@@ -131,6 +149,17 @@ export default function ProductForm({
           setStartsAt={setDiscountStartsAt}
           endsAt={discountEndsAt}
           setEndsAt={setDiscountEndsAt}
+          label="India offer: discount on the ₹ MRP"
+        />
+
+        <MarketPricesSection
+          rows={marketRows}
+          setRows={setMarketRows}
+          required
+          scope="product"
+          idPrefix={`product_${product?.id ?? 'new'}`}
+          title="International prices"
+          hint="Same as India: an MRP and an optional discount (% or flat) for each market. Visitors from any other country see the US prices. A shade can override these in its own form."
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -224,6 +253,7 @@ export default function ProductForm({
                 rows={3}
                 className="mt-1.5 block w-full border border-gray-300 rounded-md px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#720B0B]/40 focus:border-[#720B0B] transition-shadow shadow-sm"
               />
+              <span className="mt-1 block text-xs text-gray-500">A line starting with &quot;MRP:&quot; is shown with each market&apos;s own MRP and currency automatically.</span>
             </label>
 
             <label className="block">

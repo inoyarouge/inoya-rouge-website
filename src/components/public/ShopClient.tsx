@@ -6,6 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import ProductCard from '@/components/public/ProductCard'
 import PromotionBannerClient from '@/components/public/PromotionBannerClient'
 import type { Product, Collection, Promotion } from '@/lib/types'
+import { getMarketPricing } from '@/lib/markets'
+import { useMarket } from '@/lib/useMarket'
 
 const categories = ['All', 'Lips', 'Eyes', 'Face'] as const
 type Category = (typeof categories)[number]
@@ -69,6 +71,7 @@ export default function ShopClient({
   const [activeCollection, setActiveCollection] = useState<string | null>(null)
 
   // Mobile dropdown state
+  const market = useMarket()
   const [isMobileCategoryMenuOpen, setIsMobileCategoryMenuOpen] = useState(false)
 
   // View mode & Sorting state
@@ -113,22 +116,16 @@ export default function ShopClient({
 
     // Sort logic
     result = [...result]
-    if (sortBy === 'price-asc') {
-      result.sort((a, b) => {
-        const priceA = a.variants?.[0]?.price_override ?? a.base_price ?? 0
-        const priceB = b.variants?.[0]?.price_override ?? b.base_price ?? 0
-        return priceA - priceB
-      })
-    } else if (sortBy === 'price-desc') {
-      result.sort((a, b) => {
-        const priceA = a.variants?.[0]?.price_override ?? a.base_price ?? 0
-        const priceB = b.variants?.[0]?.price_override ?? b.base_price ?? 0
-        return priceB - priceA
-      })
+    if (sortBy === 'price-asc' || sortBy === 'price-desc') {
+      // Sort by the MRP the visitor actually sees (their market), not the ₹ price.
+      const m = market ?? 'in'
+      const price = (p: Product) => getMarketPricing(p, p.variants?.[0], m).mrp
+      const dir = sortBy === 'price-asc' ? 1 : -1
+      result.sort((a, b) => (price(a) - price(b)) * dir)
     }
 
     return result
-  }, [products, activeCategory, activeCollection, sortBy])
+  }, [products, activeCategory, activeCollection, sortBy, market])
 
   function handleCategoryChange(cat: Category) {
     // Re-clicking the category that's already open just collapses its list,

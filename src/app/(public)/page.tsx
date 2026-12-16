@@ -9,8 +9,8 @@ import CommunityStoryForm from '@/components/public/CommunityStoryForm'
 import HomePageAnimatorGate from '@/components/public/HomePageAnimatorGate'
 import PromotionBannerResolver from '@/components/public/PromotionBannerResolver'
 import TestimonialList from '@/components/public/TestimonialList'
-import type { Product, ProductVariant, Discount, VariantImage } from '@/lib/types'
-import { normalizeDiscount } from '@/lib/pricing'
+import type { Product } from '@/lib/types'
+import { PRODUCT_SELECT, normalizeProduct } from '@/lib/pricing'
 
 export const revalidate = 3600
 
@@ -47,26 +47,12 @@ async function CuratedCollection() {
   const supabase = createPublicClient()
   const { data } = await supabase
     .from('products')
-    .select('*, product_variants(*, discounts(*), variant_images(*)), discounts(*)')
+    .select(PRODUCT_SELECT)
     .eq('is_active', true)
     .order('sort_order', { ascending: true })
     .limit(8)
 
-  const products: Product[] = (data ?? []).map((p) => ({
-    ...p,
-    variants: ((p.product_variants as (ProductVariant & {
-      discounts?: unknown
-      variant_images?: VariantImage[]
-    })[] | undefined) ?? [])
-      .filter((v) => v.is_active)
-      .sort((a, b) => a.sort_order - b.sort_order)
-      .map(({ discounts, variant_images, ...rest }) => ({
-        ...rest,
-        discount: normalizeDiscount(discounts as Discount | Discount[] | null | undefined),
-        images: (variant_images ?? []).slice().sort((a, b) => a.sort_order - b.sort_order),
-      })),
-    discount: normalizeDiscount(p.discounts),
-  }))
+  const products: Product[] = (data ?? []).map((p) => normalizeProduct(p))
 
   if (products.length === 0) {
     return null

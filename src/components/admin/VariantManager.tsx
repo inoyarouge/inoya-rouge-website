@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import type { ProductVariant } from '@/lib/types'
+import type { MarketPrice, ProductVariant } from '@/lib/types'
 import {
   DndContext,
   closestCenter,
@@ -29,6 +29,7 @@ function SortableVariantCard({
   variant,
   productId,
   productBasePrice,
+  productMarketPrices,
   editingId,
   setEditingId,
   setShowForm,
@@ -41,6 +42,7 @@ function SortableVariantCard({
   variant: ProductVariant
   productId: string
   productBasePrice: number
+  productMarketPrices: MarketPrice[]
   editingId: string | null
   setEditingId: (id: string | null) => void
   setShowForm: (show: boolean) => void
@@ -74,6 +76,7 @@ function SortableVariantCard({
           <VariantForm
             productId={productId}
             productBasePrice={productBasePrice}
+            productMarketPrices={productMarketPrices}
             variant={v}
             onDone={() => setEditingId(null)}
           />
@@ -227,10 +230,12 @@ function DragOverlayCard({ variant }: { variant: ProductVariant }) {
 export default function VariantManager({
   productId,
   productBasePrice,
+  productMarketPrices,
   variants,
 }: {
   productId: string
   productBasePrice: number
+  productMarketPrices: MarketPrice[]
   variants: ProductVariant[]
 }) {
   const [items, setItems] = useState(variants)
@@ -312,6 +317,7 @@ export default function VariantManager({
             <VariantForm
               productId={productId}
               productBasePrice={productBasePrice}
+            productMarketPrices={productMarketPrices}
               variant={null}
               onDone={() => setShowForm(false)}
             />
@@ -340,6 +346,7 @@ export default function VariantManager({
                 variant={v}
                 productId={productId}
                 productBasePrice={productBasePrice}
+            productMarketPrices={productMarketPrices}
                 editingId={editingId}
                 setEditingId={setEditingId}
                 setShowForm={setShowForm}

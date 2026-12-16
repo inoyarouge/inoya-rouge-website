@@ -6,8 +6,8 @@ import ShadeSelector from '@/components/public/ShadeSelector'
 import ProductCard from '@/components/public/ProductCard'
 import PromotionBannerResolver from '@/components/public/PromotionBannerResolver'
 import TrustBadges from '@/components/public/TrustBadges'
-import type { Product, ProductVariant, Discount, Promotion, VariantImage } from '@/lib/types'
-import { normalizeDiscount, isPromotionLive, promotionAppliesTo } from '@/lib/pricing'
+import type { Product, ProductVariant, Promotion, VariantImage } from '@/lib/types'
+import { PRODUCT_SELECT, normalizeProduct, isPromotionLive, promotionAppliesTo } from '@/lib/pricing'
 
 // ISR: product pages are cached and served from the CDN, then revalidated in the
 // background every 5 minutes (so price/promotion edits show up without a redeploy)
@@ -33,7 +33,7 @@ const getProductBySlug = cache(async (slug: string) => {
   const supabase = createPublicClient()
   const { data } = await supabase
     .from('products')
-    .select('*, product_variants(*, discounts(*), variant_images(*)), discounts(*)')
+    .select(PRODUCT_SELECT)
     .eq('slug', slug)
     .single()
   return data
@@ -98,28 +98,14 @@ async function RelatedProducts({
   const supabase = createPublicClient()
   const { data } = await supabase
     .from('products')
-    .select('*, product_variants(*, discounts(*), variant_images(*)), discounts(*)')
+    .select(PRODUCT_SELECT)
     .eq('category', category)
     .eq('is_active', true)
     .neq('id', excludeId)
     .order('sort_order', { ascending: true })
     .limit(4)
 
-  const products: Product[] = (data ?? []).map(p => ({
-    ...p,
-    variants: (p.product_variants as (ProductVariant & {
-      discounts?: unknown
-      variant_images?: VariantImage[]
-    })[] ?? [])
-      .filter((v) => v.is_active)
-      .sort((a, b) => a.sort_order - b.sort_order)
-      .map(({ discounts, variant_images, ...rest }) => ({
-        ...rest,
-        discount: normalizeDiscount(discounts as Discount | Discount[] | null | undefined),
-        images: (variant_images ?? []).slice().sort((a, b) => a.sort_order - b.sort_order),
-      })),
-    discount: normalizeDiscount(p.discounts),
-  }))
+  const products: Product[] = (data ?? []).map((p) => normalizeProduct(p))
 
   if (!products.length) return null
 
@@ -153,21 +139,7 @@ export default async function ProductDetailPage({
 
   if (!rawProduct) notFound()
 
-  const product: Product = {
-    ...rawProduct,
-    variants: (rawProduct.product_variants as (ProductVariant & {
-      discounts?: unknown
-      variant_images?: VariantImage[]
-    })[] ?? [])
-      .filter((v) => v.is_active)
-      .sort((a, b) => a.sort_order - b.sort_order)
-      .map(({ discounts, variant_images, ...rest }) => ({
-        ...rest,
-        discount: normalizeDiscount(discounts as Discount | Discount[] | null | undefined),
-        images: (variant_images ?? []).slice().sort((a, b) => a.sort_order - b.sort_order),
-      })),
-    discount: normalizeDiscount(rawProduct.discounts),
-  }
+  const product: Product = normalizeProduct(rawProduct)
 
   const allPromotions = (promotionsRes.data ?? []) as Promotion[]
   const activePromotions = allPromotions.filter(

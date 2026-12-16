@@ -3,6 +3,7 @@ import { Playfair_Display, Inter } from 'next/font/google'
 import '@/styles/globals.css'
 import SmoothScrollGate from '@/components/providers/SmoothScrollGate'
 import { SITE_URL } from '@/lib/constants'
+import { MARKET_BOOT_SCRIPT } from '@/lib/marketBoot'
 
 const playfair = Playfair_Display({
   subsets: ['latin'],
@@ -65,7 +66,13 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en">
+    // suppressHydrationWarning: the boot script sets data-market on <html> before React hydrates.
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Static string (no user input): picks the visitor's market from the cookie the
+            middleware set, before first paint, so the right price shows with no flash. */}
+        <script dangerouslySetInnerHTML={{ __html: MARKET_BOOT_SCRIPT }} />
+      </head>
       <body className={`${playfair.variable} ${inter.variable} font-sans antialiased bg-cream text-gray-900`}>
         <SmoothScrollGate>{children}</SmoothScrollGate>
       </body>

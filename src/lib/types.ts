@@ -17,6 +17,26 @@ export type Product = {
   buy_url: string | null
   variants?: ProductVariant[]
   discount?: Discount | null
+  market_prices?: MarketPrice[]
+}
+
+// Markets outside India. India's prices live on products/product_variants.
+export type OverseasMarket = 'us' | 'eu' | 'za' | 'ae'
+
+// One row per market for a product (MRP required) or a shade (optional MRP override and/or
+// its own discount) — the overseas mirror of base_price / price_override + discounts.
+export type MarketPrice = {
+  id: string
+  product_id: string | null
+  variant_id: string | null
+  market: OverseasMarket
+  mrp: number | null
+  discount_type: 'percent' | 'flat' | null
+  discount_value: number | null
+  discount_starts_at: string | null
+  discount_ends_at: string | null
+  created_at: string
+  updated_at: string
 }
 
 export type Discount = {
@@ -50,6 +70,7 @@ export type ProductVariant = {
   additional_info: string | null
   discount?: Discount | null
   images?: VariantImage[]
+  market_prices?: MarketPrice[]
 }
 
 export type VariantImage = {

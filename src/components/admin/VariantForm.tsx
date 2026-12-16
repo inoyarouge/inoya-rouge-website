@@ -1,14 +1,20 @@
 'use client'
 
 import { useEffect, useState, useTransition } from 'react'
-import type { ProductVariant } from '@/lib/types'
+import type { MarketPrice, ProductVariant } from '@/lib/types'
 import {
   createVariant,
   updateVariant,
   uploadVariantImages,
 } from '@/app/admin/(protected)/products/actions'
 import VariantImageGallery from './VariantImageGallery'
-import DiscountSection, { toDatetimeLocal } from './DiscountSection'
+import DiscountSection, { toDatetimeLocal, validateDiscountInput } from './DiscountSection'
+import MarketPricesSection, {
+  initialMarketRows,
+  serializeMarketRows,
+  validateMarketRows,
+} from './MarketPricesSection'
+import { localInputToIso } from '@/lib/datetime'
 import { Loader2, Upload, X } from 'lucide-react'
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -17,11 +23,13 @@ const MAX_SIZE = 5 * 1024 * 1024 // 5MB
 export default function VariantForm({
   productId,
   productBasePrice,
+  productMarketPrices,
   variant,
   onDone,
 }: {
   productId: string
   productBasePrice: number
+  productMarketPrices: MarketPrice[]
   variant: ProductVariant | null
   onDone: () => void
 }) {
@@ -53,6 +61,8 @@ export default function VariantForm({
   const [discountValue, setDiscountValue] = useState(existingDiscount?.value?.toString() ?? '')
   const [discountStartsAt, setDiscountStartsAt] = useState(toDatetimeLocal(existingDiscount?.starts_at))
   const [discountEndsAt, setDiscountEndsAt] = useState(toDatetimeLocal(existingDiscount?.ends_at))
+  const [marketRows, setMarketRows] = useState(() => initialMarketRows(variant?.market_prices))
+  const [formError, setFormError] = useState<string | null>(null)
 
   // Discount preview uses the variant's effective base: override if set, else product base.
   const effectiveBaseForPreview = priceOverride
@@ -101,6 +111,18 @@ export default function VariantForm({
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
 
+    const validationError =
+      validateDiscountInput(
+        discountEnabled, discountType, discountValue, discountStartsAt, discountEndsAt,
+        parseFloat(effectiveBaseForPreview),
+      ) ??
+      validateMarketRows(marketRows, false, productMarketPrices)
+    if (validationError) {
+      setFormError(validationError)
+      return
+    }
+    setFormError(null)
+
     const formData = new FormData()
     formData.set('shade_name', shadeName)
     formData.set('shade_color', shadeColor)
@@ -117,21 +139,26 @@ export default function VariantForm({
     formData.set('discount_enabled', discountEnabled ? '1' : '')
     formData.set('discount_type', discountType)
     formData.set('discount_value', discountValue)
-    formData.set('discount_starts_at', discountStartsAt)
-    formData.set('discount_ends_at', discountEndsAt)
+    formData.set('discount_starts_at', localInputToIso(discountStartsAt))
+    formData.set('discount_ends_at', localInputToIso(discountEndsAt))
+    formData.set('market_prices', serializeMarketRows(marketRows))
 
     startTransition(async () => {
-      if (isNew) {
-        const newId = await createVariant(productId, formData)
-        if (pendingFiles.length > 0) {
-          const fd = new FormData()
-          for (const f of pendingFiles) fd.append('files', f)
-          await uploadVariantImages(productId, newId, fd)
+      try {
+        if (isNew) {
+          const newId = await createVariant(productId, formData)
+          if (pendingFiles.length > 0) {
+            const fd = new FormData()
+            for (const f of pendingFiles) fd.append('files', f)
+            await uploadVariantImages(productId, newId, fd)
+          }
+        } else {
+          await updateVariant(variant.id, productId, formData)
         }
-      } else {
-        await updateVariant(variant.id, productId, formData)
+        onDone()
+      } catch (err) {
+        setFormError(err instanceof Error ? err.message : 'Failed to save shade. Please try again.')
       }
-      onDone()
     })
   }
 
@@ -235,7 +262,7 @@ export default function VariantForm({
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-end mt-2">
         <label className="block">
-          <span className="text-sm font-medium text-gray-700">Price Override (₹)</span>
+          <span className="text-sm font-medium text-gray-700">MRP override (₹)</span>
           <input
             type="number"
             step="0.01"
@@ -243,7 +270,7 @@ export default function VariantForm({
             value={priceOverride}
             onChange={(e) => setPriceOverride(e.target.value)}
             onWheel={(e) => e.currentTarget.blur()}
-            placeholder="Leave empty for base price"
+            placeholder="Leave empty for the product MRP"
             className="mt-1.5 block w-full border border-gray-300 rounded-md px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#720B0B]/40 focus:border-[#720B0B] transition-shadow shadow-sm"
           />
         </label>
@@ -336,6 +363,7 @@ export default function VariantForm({
               rows={3}
               className="mt-1.5 block w-full border border-gray-300 rounded-md px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#720B0B]/40 focus:border-[#720B0B] transition-shadow shadow-sm"
             />
+            <span className="mt-1 block text-xs text-gray-500">A line starting with &quot;MRP:&quot; is shown with each market&apos;s own MRP and currency automatically.</span>
           </label>
         </div>
       </div>
@@ -352,9 +380,22 @@ export default function VariantForm({
         setStartsAt={setDiscountStartsAt}
         endsAt={discountEndsAt}
         setEndsAt={setDiscountEndsAt}
-        label="Apply a discount to this shade (overrides the product discount)"
+        label="India offer for this shade (overrides the product's India offer)"
         radioGroupName={`variant_discount_type_${variant?.id ?? 'new'}`}
       />
+
+      <MarketPricesSection
+        rows={marketRows}
+        setRows={setMarketRows}
+        required={false}
+        inherited={productMarketPrices}
+        scope="shade"
+        idPrefix={`variant_${variant?.id ?? 'new'}`}
+        title="International prices for this shade (optional)"
+        hint="Same as India's shade fields: an optional MRP override and an optional discount for this shade. Leave a market empty to use the product's MRP; the product's discount is still offered too."
+      />
+
+      {formError && <p className="text-red-600 text-sm">{formError}</p>}
 
       <div className="flex items-center gap-3 mt-4 pt-6 border-t border-gray-100">
         <button

@@ -4,7 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
 import type { Product, ProductVariant } from '@/lib/types'
-import { computePrice, formatINR } from '@/lib/pricing'
+import { MarketMrp, OfferAvailableTag } from './MarketPrice'
 
 function primaryImageUrl(v: ProductVariant | undefined): string | null {
   if (!v) return null
@@ -23,7 +23,6 @@ export default function ProductCard({ product, variant = 'default' }: { product:
   const currentVariant = selectedVariant || activeVariants[0]
   const currentImage = primaryImageUrl(currentVariant)
 
-  const priceInfo = computePrice(product, currentVariant)
   const shadeCount = activeVariants.length
 
   /* ── Shop variant — matches Figma shop page design ── */
@@ -60,22 +59,14 @@ export default function ProductCard({ product, variant = 'default' }: { product:
               {product.name}
             </h3>
 
-            {/* Price — Left aligned */}
-            <div className="flex flex-col items-start mt-2 gap-0.5 pl-0.5">
-              {priceInfo.hasDiscount ? (
-                <div className="flex items-center gap-2">
-                  <p className="font-sans text-[14px] text-burgundy tracking-[1px] font-medium">
-                    {formatINR(priceInfo.final)}
-                  </p>
-                  <p className="font-sans text-[12px] text-gray-400 line-through tracking-[1px]">
-                    {formatINR(priceInfo.original)}
-                  </p>
-                </div>
-              ) : (
-                <p className="font-sans text-[14px] text-burgundy tracking-[1px] font-medium">
-                  {formatINR(priceInfo.final)}
-                </p>
-              )}
+            {/* Price — MRP in the visitor's currency; offers are applied on the product page */}
+            <div className="flex items-center flex-wrap mt-2 gap-2 pl-0.5 min-h-[21px]">
+              <MarketMrp
+                product={product}
+                variant={currentVariant}
+                className="font-sans text-[14px] text-burgundy tracking-[1px] font-medium"
+              />
+              <OfferAvailableTag product={product} variant={currentVariant} />
             </div>
           </div>
         </Link>
@@ -153,23 +144,14 @@ export default function ProductCard({ product, variant = 'default' }: { product:
           </div>
           <div className="mt-3">
             <h3 className="font-sans text-[20px] text-burgundy tracking-tight leading-tight">{product.name}</h3>
-            {priceInfo.hasDiscount ? (
-              <div className="flex flex-wrap items-center gap-2 mt-1">
-                <span className="font-sans text-[14px] text-[#720B0B] font-medium tracking-tight">
-                  {formatINR(priceInfo.final)}
-                </span>
-                <span className="font-sans text-[12px] text-gray-400 line-through tracking-tight">
-                  {formatINR(priceInfo.original)}
-                </span>
-                <span className="font-sans text-[10px] text-[#720B0B] border border-[#720B0B] px-1 py-[1px] tracking-wide">
-                  -{priceInfo.discountPercent}%
-                </span>
-              </div>
-            ) : (
-              <p className="font-sans text-[14px] text-black tracking-tight mt-1">
-                {formatINR(priceInfo.final)}
-              </p>
-            )}
+            <div className="flex flex-wrap items-center gap-2 mt-1 min-h-[21px]">
+              <MarketMrp
+                product={product}
+                variant={currentVariant}
+                className="font-sans text-[14px] text-black tracking-tight"
+              />
+              <OfferAvailableTag product={product} variant={currentVariant} />
+            </div>
           </div>
         </Link>
         <Link
@@ -211,14 +193,10 @@ export default function ProductCard({ product, variant = 'default' }: { product:
         <p className="text-[10px] text-gray-400 uppercase tracking-widest">{product.collection || product.category}</p>
         <h3 className="font-serif text-lg leading-tight">{product.name}</h3>
         <div className="flex items-center justify-between pt-1">
-          {priceInfo.hasDiscount ? (
-            <div className="flex items-center gap-2">
-              <span className="font-medium text-[#720B0B]">{formatINR(priceInfo.final)}</span>
-              <span className="text-xs text-gray-400 line-through">{formatINR(priceInfo.original)}</span>
-            </div>
-          ) : (
-            <span className="font-medium text-gray-900">{formatINR(priceInfo.final)}</span>
-          )}
+          <div className="flex items-center gap-2">
+            <MarketMrp product={product} variant={currentVariant} className="font-medium text-gray-900" />
+            <OfferAvailableTag product={product} variant={currentVariant} />
+          </div>
           {shadeCount > 1 && (
             <span className="text-xs text-gray-400">{shadeCount} shades</span>
           )}

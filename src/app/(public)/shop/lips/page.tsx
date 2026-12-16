@@ -3,8 +3,8 @@ import type { Metadata } from 'next'
 import { createPublicClient } from '@/lib/supabase/public'
 import ShopClient from '@/components/public/ShopClient'
 import TrustBadges from '@/components/public/TrustBadges'
-import type { Product, ProductVariant, Collection, Discount, Promotion, VariantImage } from '@/lib/types'
-import { normalizeDiscount } from '@/lib/pricing'
+import type { Product, Collection, Promotion } from '@/lib/types'
+import { PRODUCT_SELECT, normalizeProduct } from '@/lib/pricing'
 
 export const revalidate = 1800
 
@@ -47,7 +47,7 @@ async function ShopDataWrapper() {
   const [productsRes, collectionsRes, promotionsRes] = await Promise.all([
     supabase
       .from('products')
-      .select('*, product_variants(*, discounts(*), variant_images(*)), discounts(*)')
+      .select(PRODUCT_SELECT)
       .eq('is_active', true)
       .order('sort_order', { ascending: true }),
     supabase
@@ -61,21 +61,7 @@ async function ShopDataWrapper() {
       .eq('is_active', true),
   ])
 
-  const products: Product[] = (productsRes.data ?? []).map(p => ({
-    ...p,
-    variants: (p.product_variants as (ProductVariant & {
-      discounts?: unknown
-      variant_images?: VariantImage[]
-    })[] ?? [])
-      .filter((v) => v.is_active)
-      .sort((a, b) => a.sort_order - b.sort_order)
-      .map(({ discounts, variant_images, ...rest }) => ({
-        ...rest,
-        discount: normalizeDiscount(discounts as Discount | Discount[] | null | undefined),
-        images: (variant_images ?? []).slice().sort((a, b) => a.sort_order - b.sort_order),
-      })),
-    discount: normalizeDiscount(p.discounts),
-  }))
+  const products: Product[] = (productsRes.data ?? []).map((p) => normalizeProduct(p))
 
   const collections = (collectionsRes.data ?? []) as Collection[]
   const promotions = (promotionsRes.data ?? []) as Promotion[]

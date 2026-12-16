@@ -4,6 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { slugify } from '@/lib/slug'
 import { requireAdmin } from '@/lib/auth/requireAdmin'
+import { MARKETS, OVERSEAS_MARKETS, isOverseasMarket } from '@/lib/markets'
+import type { OverseasMarket } from '@/lib/types'
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>
 
@@ -25,17 +27,55 @@ function assertImageFile(file: File): AllowedImageType {
   return file.type as AllowedImageType
 }
 
-async function upsertDiscount(
+type DiscountInput =
+  | { enabled: false }
+  | {
+      enabled: true
+      type: 'percent' | 'flat'
+      value: number
+      starts_at: string | null
+      ends_at: string | null
+    }
+
+function parseIsoOrNull(raw: FormDataEntryValue | null, field: string): string | null {
+  const v = typeof raw === 'string' ? raw.trim() : ''
+  if (!v) return null
+  const d = new Date(v)
+  if (isNaN(d.getTime())) throw new Error(`Invalid date for ${field}`)
+  return d.toISOString()
+}
+
+/** Validates the discount fields without writing anything. */
+function parseDiscount(formData: FormData): DiscountInput {
+  if (formData.get('discount_enabled') !== '1') return { enabled: false }
+  const type = formData.get('discount_type')
+  if (type !== 'percent' && type !== 'flat') throw new Error('Invalid discount type')
+  const value = parseFloat(formData.get('discount_value') as string)
+  if (!value || value <= 0) {
+    throw new Error('Discount value must be greater than 0')
+  }
+  if (type === 'percent' && value > 100) {
+    throw new Error('Percent discount cannot exceed 100')
+  }
+  // Dates arrive as ISO strings converted in the browser (see src/lib/datetime.ts).
+  const starts_at = parseIsoOrNull(formData.get('discount_starts_at'), 'discount start')
+  const ends_at = parseIsoOrNull(formData.get('discount_ends_at'), 'discount end')
+  if (starts_at && ends_at && starts_at >= ends_at) {
+    throw new Error('The discount must end after it starts')
+  }
+  return { enabled: true, type, value, starts_at, ends_at }
+}
+
+async function saveDiscount(
   supabase: SupabaseServerClient,
   target: { productId: string } | { variantId: string },
-  formData: FormData,
+  input: DiscountInput,
 ) {
   const isVariant = 'variantId' in target
   const scopeColumn = isVariant ? 'variant_id' : 'product_id'
   const scopeValue = isVariant ? target.variantId : target.productId
 
-  const enabled = formData.get('discount_enabled') === '1'
-  if (!enabled) {
+  if (!input.enabled) {
     const { error } = await supabase.from('discounts').delete().eq(scopeColumn, scopeValue)
     if (error) {
       console.error('deleteDiscount error:', error)
@@ -43,24 +83,13 @@ async function upsertDiscount(
     }
     return
   }
-  const type = formData.get('discount_type') as 'percent' | 'flat'
-  const valueStr = formData.get('discount_value') as string
-  const value = parseFloat(valueStr)
-  if (!value || value <= 0) {
-    throw new Error('Discount value must be greater than 0')
-  }
-  if (type === 'percent' && value > 100) {
-    throw new Error('Percent discount cannot exceed 100')
-  }
-  const startsAtRaw = (formData.get('discount_starts_at') as string) || ''
-  const endsAtRaw = (formData.get('discount_ends_at') as string) || ''
   const payload = {
     product_id: isVariant ? null : target.productId,
     variant_id: isVariant ? target.variantId : null,
-    type,
-    value,
-    starts_at: startsAtRaw ? new Date(startsAtRaw).toISOString() : null,
-    ends_at: endsAtRaw ? new Date(endsAtRaw).toISOString() : null,
+    type: input.type,
+    value: input.value,
+    starts_at: input.starts_at,
+    ends_at: input.ends_at,
     is_active: true,
   }
   const { error } = await supabase
@@ -72,10 +101,162 @@ async function upsertDiscount(
   }
 }
 
+// --- Market prices (US / EU / ZA / AE) ---
+
+const PRICE_RE = /^\d+(\.\d{1,2})?$/
+
+type MarketPriceInput = {
+  market: OverseasMarket
+  mrp: number | null
+  discount: DiscountInput
+}
+
+function parseDecimal(raw: unknown, label: string, field: string): number | null {
+  const v = typeof raw === 'string' ? raw.trim() : ''
+  if (!v) return null
+  if (!PRICE_RE.test(v) || Number(v) <= 0) {
+    throw new Error(`${label}: ${field} must be a positive number with at most 2 decimals`)
+  }
+  return Number(v)
+}
+
+/**
+ * Validates the per-market prices without writing anything. Each market mirrors India:
+ * an MRP (required on the product, an optional override on a shade) plus an optional
+ * % or flat discount with optional dates. Values with more than 2 decimals are rejected so
+ * numeric(10,2) never rounds them silently.
+ */
+function parseMarketPrices(formData: FormData, required: boolean): MarketPriceInput[] {
+  const raw = formData.get('market_prices')
+  if (typeof raw !== 'string') {
+    if (required) throw new Error('International prices are required')
+    return []
+  }
+  let rows: unknown
+  try {
+    rows = JSON.parse(raw)
+  } catch {
+    throw new Error('Invalid international prices')
+  }
+  if (!Array.isArray(rows)) throw new Error('Invalid international prices')
+
+  const seen = new Set<string>()
+  const out: MarketPriceInput[] = []
+  for (const r of rows as Record<string, unknown>[]) {
+    const market = r?.market
+    if (!isOverseasMarket(market) || seen.has(market)) throw new Error('Invalid market')
+    seen.add(market)
+    const label = MARKETS[market].label
+
+    const mrp = parseDecimal(r.mrp, label, 'MRP')
+    if (mrp == null && required) throw new Error(`${label}: MRP is required`)
+
+    let discount: DiscountInput = { enabled: false }
+    const type = r.discount_type
+    if (type === 'percent' || type === 'flat') {
+      const value = parseDecimal(r.discount_value, label, 'discount value')
+      if (value == null) throw new Error(`${label}: discount value is required`)
+      if (type === 'percent' && value > 100) throw new Error(`${label}: percent discount cannot exceed 100`)
+      if (type === 'flat' && mrp != null && value >= mrp) {
+        throw new Error(`${label}: a flat discount must be less than the MRP`)
+      }
+      const starts_at = parseIsoOrNull(r.discount_starts_at as string, `${label} discount start`)
+      const ends_at = parseIsoOrNull(r.discount_ends_at as string, `${label} discount end`)
+      if (starts_at && ends_at && starts_at >= ends_at) {
+        throw new Error(`${label}: the discount must end after it starts`)
+      }
+      discount = { enabled: true, type, value, starts_at, ends_at }
+    } else if (type) {
+      throw new Error(`${label}: invalid discount type`)
+    }
+    out.push({ market, mrp, discount })
+  }
+  if (required && seen.size !== OVERSEAS_MARKETS.length) {
+    throw new Error('International prices are required for every market')
+  }
+  return out
+}
+
+/** A shade's flat discount without its own MRP must stay below the product's MRP. */
+async function assertShadeFlatDiscounts(
+  supabase: SupabaseServerClient,
+  productId: string,
+  rows: MarketPriceInput[],
+) {
+  const needsCheck = rows.filter((r) => r.mrp == null && r.discount.enabled && r.discount.type === 'flat')
+  if (needsCheck.length === 0) return
+  const { data } = await supabase
+    .from('market_prices')
+    .select('market, mrp')
+    .eq('product_id', productId)
+  for (const r of needsCheck) {
+    const productMrp = Number(data?.find((x) => x.market === r.market)?.mrp ?? 0)
+    if (r.discount.enabled && productMrp > 0 && r.discount.value >= productMrp) {
+      throw new Error(`${MARKETS[r.market].label}: a flat discount must be less than the MRP`)
+    }
+  }
+}
+
+async function saveMarketPrices(
+  supabase: SupabaseServerClient,
+  target: { productId: string } | { variantId: string },
+  rows: MarketPriceInput[],
+) {
+  const isVariant = 'variantId' in target
+  const scopeColumn = isVariant ? 'variant_id' : 'product_id'
+  const scopeValue = isVariant ? target.variantId : target.productId
+
+  // A shade row with neither an MRP override nor a discount means "use the product's".
+  const isEmpty = (r: MarketPriceInput) => r.mrp == null && !r.discount.enabled
+  const toDelete = rows.filter(isEmpty).map((r) => r.market)
+  const toUpsert = rows
+    .filter((r) => !isEmpty(r))
+    .map((r) => ({
+      product_id: isVariant ? null : target.productId,
+      variant_id: isVariant ? target.variantId : null,
+      market: r.market,
+      mrp: r.mrp,
+      discount_type: r.discount.enabled ? r.discount.type : null,
+      discount_value: r.discount.enabled ? r.discount.value : null,
+      discount_starts_at: r.discount.enabled ? r.discount.starts_at : null,
+      discount_ends_at: r.discount.enabled ? r.discount.ends_at : null,
+    }))
+
+  if (toDelete.length > 0) {
+    const { error } = await supabase
+      .from('market_prices')
+      .delete()
+      .eq(scopeColumn, scopeValue)
+      .in('market', toDelete)
+    if (error) {
+      console.error('deleteMarketPrices error:', error)
+      throw new Error('Failed to clear international prices')
+    }
+  }
+  if (toUpsert.length > 0) {
+    const { error } = await supabase
+      .from('market_prices')
+      .upsert(toUpsert, { onConflict: `${scopeColumn},market` })
+    if (error) {
+      console.error('upsertMarketPrices error:', error)
+      throw new Error('Failed to save international prices')
+    }
+  }
+}
+
+/** Prices show on every storefront page (home, shop, categories, product pages). */
+function revalidateStorefront() {
+  revalidatePath('/', 'layout')
+}
+
 // --- Products ---
 
 export async function createProduct(formData: FormData) {
   const { supabase } = await requireAdmin()
+
+  // Validate everything before any write, so a bad field never leaves a half-saved product.
+  const discount = parseDiscount(formData)
+  const marketPrices = parseMarketPrices(formData, true)
 
   const name = formData.get('name') as string
   const baseSlug = slugify(name) || 'product'
@@ -119,17 +300,18 @@ export async function createProduct(formData: FormData) {
     throw new Error('Failed to create product')
   }
 
-  await upsertDiscount(supabase, { productId: data.id }, formData)
+  await saveDiscount(supabase, { productId: data.id }, discount)
+  await saveMarketPrices(supabase, { productId: data.id }, marketPrices)
 
-  revalidatePath('/admin/products')
-  revalidatePath('/shop')
-  revalidatePath(`/shop/${slug}`)
-  revalidatePath('/')
+  revalidateStorefront()
   return data.id
 }
 
 export async function updateProduct(id: string, formData: FormData) {
   const { supabase } = await requireAdmin()
+
+  const discount = parseDiscount(formData)
+  const marketPrices = parseMarketPrices(formData, true)
 
   const name = formData.get('name') as string
 
@@ -184,15 +366,11 @@ export async function updateProduct(id: string, formData: FormData) {
     throw new Error('Failed to update product')
   }
 
-  await upsertDiscount(supabase, { productId: id }, formData)
+  await saveDiscount(supabase, { productId: id }, discount)
+  await saveMarketPrices(supabase, { productId: id }, marketPrices)
 
-  revalidatePath('/admin/products')
-  revalidatePath(`/admin/products/${id}`)
-  revalidatePath('/shop')
-  // Revalidate both old and new slug paths so stale caches are cleared
-  if (oldSlug) revalidatePath(`/shop/${oldSlug}`)
-  if (slug !== oldSlug) revalidatePath(`/shop/${slug}`)
-  revalidatePath('/')
+  // Covers the admin pages, every shop/category page and both old and new slug URLs.
+  revalidateStorefront()
 }
 
 export async function deleteProduct(id: string) {
@@ -224,7 +402,7 @@ export async function deleteProduct(id: string) {
     console.error('deleteProduct error:', error)
     throw new Error('Failed to delete product')
   }
-  revalidatePath('/admin/products')
+  revalidateStorefront()
 }
 
 export async function toggleProductActive(id: string, is_active: boolean) {
@@ -239,23 +417,17 @@ export async function toggleProductActive(id: string, is_active: boolean) {
     console.error('toggleProduct error:', error)
     throw new Error('Failed to toggle product')
   }
-  revalidatePath('/admin/products')
+  revalidateStorefront()
 }
 
 // --- Variants ---
 
-async function revalidateStorefrontForProduct(
-  supabase: SupabaseServerClient,
-  productId: string,
-) {
-  const { data } = await supabase.from('products').select('slug').eq('id', productId).single()
-  revalidatePath('/shop')
-  revalidatePath('/')
-  if (data?.slug) revalidatePath(`/shop/${data.slug}`)
-}
-
 export async function createVariant(productId: string, formData: FormData) {
   const { supabase } = await requireAdmin()
+
+  const discount = parseDiscount(formData)
+  const marketPrices = parseMarketPrices(formData, false)
+  await assertShadeFlatDiscounts(supabase, productId, marketPrices)
 
   const { data, error } = await supabase
     .from('product_variants')
@@ -284,10 +456,11 @@ export async function createVariant(productId: string, formData: FormData) {
     throw new Error('Failed to create variant')
   }
 
-  await upsertDiscount(supabase, { variantId: data.id }, formData)
+  await saveDiscount(supabase, { variantId: data.id }, discount)
+  await saveMarketPrices(supabase, { variantId: data.id }, marketPrices)
 
   revalidatePath(`/admin/products/${productId}`)
-  await revalidateStorefrontForProduct(supabase, productId)
+  revalidateStorefront()
   return data.id
 }
 
@@ -297,6 +470,10 @@ export async function updateVariant(
   formData: FormData
 ) {
   const { supabase } = await requireAdmin()
+
+  const discount = parseDiscount(formData)
+  const marketPrices = parseMarketPrices(formData, false)
+  await assertShadeFlatDiscounts(supabase, productId, marketPrices)
 
   const { error } = await supabase
     .from('product_variants')
@@ -323,10 +500,11 @@ export async function updateVariant(
     throw new Error('Failed to update variant')
   }
 
-  await upsertDiscount(supabase, { variantId: id }, formData)
+  await saveDiscount(supabase, { variantId: id }, discount)
+  await saveMarketPrices(supabase, { variantId: id }, marketPrices)
 
   revalidatePath(`/admin/products/${productId}`)
-  await revalidateStorefrontForProduct(supabase, productId)
+  revalidateStorefront()
 }
 
 export async function deleteVariant(id: string, productId: string, imageUrl: string | null) {
@@ -363,7 +541,7 @@ export async function deleteVariant(id: string, productId: string, imageUrl: str
     throw new Error('Failed to delete variant')
   }
   revalidatePath(`/admin/products/${productId}`)
-  await revalidateStorefrontForProduct(supabase, productId)
+  revalidateStorefront()
 }
 
 export async function toggleVariantActive(id: string, productId: string, is_active: boolean) {
@@ -379,8 +557,7 @@ export async function toggleVariantActive(id: string, productId: string, is_acti
     throw new Error('Failed to toggle variant')
   }
   revalidatePath(`/admin/products/${productId}`)
-  revalidatePath('/shop')
-  revalidatePath('/')
+  revalidateStorefront()
 }
 
 export async function reorderProducts(items: { id: string; sort_order: number }[]) {
@@ -524,7 +701,7 @@ export async function uploadVariantImages(
   await syncVariantPrimaryImage(supabase, variantId)
 
   revalidatePath(`/admin/products/${productId}`)
-  await revalidateStorefrontForProduct(supabase, productId)
+  revalidateStorefront()
   return inserted
 }
 
@@ -573,7 +750,7 @@ export async function deleteVariantImage(
   await syncVariantPrimaryImage(supabase, variantId)
 
   revalidatePath(`/admin/products/${productId}`)
-  await revalidateStorefrontForProduct(supabase, productId)
+  revalidateStorefront()
 }
 
 export async function reorderVariantImages(
@@ -595,5 +772,5 @@ export async function reorderVariantImages(
   await syncVariantPrimaryImage(supabase, variantId)
 
   revalidatePath(`/admin/products/${productId}`)
-  await revalidateStorefrontForProduct(supabase, productId)
+  revalidateStorefront()
 }

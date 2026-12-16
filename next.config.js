@@ -10,10 +10,17 @@ const securityHeaders = [
     value: [
       "default-src 'self'",
       "img-src 'self' https://*.supabase.co data: blob:",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'", // tighten after testing
+      // 'unsafe-inline' stays: nonces would force every page dynamic and lose ISR.
+      // 'unsafe-eval' is only needed by the dev server (React Refresh); shipped chunks
+      // don't eval.
+      `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'"}`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
       "connect-src 'self' https://*.supabase.co https://nominatim.openstreetmap.org",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
     ].join('; ')
   },
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }
@@ -43,7 +50,9 @@ const nextConfig = {
         pathname: '/**',
       },
     ],
-    dangerouslyAllowSVG: true,
+    // Off: the SVG optimizer path has had RCE advisories (GHSA-2464-fhr4-w9xw). All SVGs
+    // are local icons, and next/image serves .svg sources unoptimized when this is false.
+    dangerouslyAllowSVG: false,
     contentDispositionType: 'attachment',
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
   },

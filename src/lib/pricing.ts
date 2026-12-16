@@ -1,4 +1,5 @@
-import type { Product, ProductVariant, Discount, Promotion, Offer } from './types'
+import type { Product, ProductVariant, Discount, Promotion, Offer, MarketPrice, VariantImage } from './types'
+import { formatMoney } from './money'
 
 export type PriceInfo = {
   original: number
@@ -67,9 +68,9 @@ export function computePriceStandalone(
 }
 
 export function formatINR(n: number): string {
-  // Show exactly the stored amount: no padding zeros, no rounding.
-  // minFractionDigits 0 drops trailing ".00"; maxFractionDigits 20 keeps every decimal as saved.
-  return `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 20 })}`
+  // Whole rupees show no decimals; anything else shows exactly 2 (₹849.50). Never rounds a
+  // typed price — only strips float noise from arithmetic.
+  return formatMoney(n, 'in')
 }
 
 export function isPromotionLive(p: Promotion | null | undefined, now = new Date()): boolean {
@@ -115,10 +116,11 @@ export function getAvailableOffers(
   product: Product,
   variant: ProductVariant | null | undefined,
   promotions: Promotion[],
+  now = new Date(),
 ): Offer[] {
   const offers: Offer[] = []
 
-  if (variant && isDiscountLive(variant.discount)) {
+  if (variant && isDiscountLive(variant.discount, now)) {
     const d = variant.discount!
     offers.push({
       id: `discount:${d.id}`,
@@ -133,7 +135,7 @@ export function getAvailableOffers(
     })
   }
 
-  if (isDiscountLive(product.discount)) {
+  if (isDiscountLive(product.discount, now)) {
     const d = product.discount!
     offers.push({
       id: `discount:${d.id}`,
@@ -149,7 +151,7 @@ export function getAvailableOffers(
   }
 
   for (const p of promotions) {
-    if (!isPromotionLive(p)) continue
+    if (!isPromotionLive(p, now)) continue
     if (!promotionAppliesTo(p, product)) continue
     const amount =
       p.discount_type === 'percent'
@@ -168,4 +170,58 @@ export function getAvailableOffers(
   }
 
   return offers
+}
+
+// --- Loading products ---------------------------------------------------------
+
+/** The one select used everywhere a product is shown with its prices. */
+export const PRODUCT_SELECT =
+  '*, product_variants(*, discounts(*), variant_images(*), market_prices(*)), discounts(*), market_prices(*)'
+
+type RawVariant = Omit<ProductVariant, 'discount' | 'images' | 'market_prices'> & {
+  discounts?: Discount | Discount[] | null
+  variant_images?: VariantImage[] | null
+  market_prices?: MarketPrice[] | null
+}
+
+type RawProduct = Omit<Product, 'variants' | 'discount' | 'market_prices'> & {
+  product_variants?: RawVariant[] | null
+  discounts?: Discount | Discount[] | null
+  market_prices?: MarketPrice[] | null
+}
+
+function normalizeMarketPrices(rows: MarketPrice[] | null | undefined): MarketPrice[] {
+  // PostgREST serialises numeric as JSON numbers; Number() guards against string drivers.
+  return (rows ?? []).map((r) => ({
+    ...r,
+    mrp: r.mrp == null ? null : Number(r.mrp),
+    discount_value: r.discount_value == null ? null : Number(r.discount_value),
+  }))
+}
+
+/**
+ * Turns a row selected with PRODUCT_SELECT into a Product: variants sorted (and, for the
+ * storefront, only active ones), discounts flattened, images sorted. The raw embed keys
+ * are dropped so they aren't sent to the client twice.
+ */
+export function normalizeProduct(
+  raw: unknown,
+  { activeVariantsOnly = true }: { activeVariantsOnly?: boolean } = {},
+): Product {
+  const { product_variants, discounts, market_prices, ...rest } = raw as RawProduct
+  const variants = (product_variants ?? [])
+    .filter((v) => !activeVariantsOnly || v.is_active)
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map(({ discounts: vd, variant_images, market_prices: vmp, ...v }) => ({
+      ...v,
+      discount: normalizeDiscount(vd),
+      images: (variant_images ?? []).slice().sort((a, b) => a.sort_order - b.sort_order),
+      market_prices: normalizeMarketPrices(vmp),
+    }))
+  return {
+    ...rest,
+    variants,
+    discount: normalizeDiscount(discounts),
+    market_prices: normalizeMarketPrices(market_prices),
+  }
 }

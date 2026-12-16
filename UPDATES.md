@@ -1,3 +1,210 @@
+## 2026-12-16 — Security go-live: hotfix → preview → main → DB lock-down
+
+**Status:** IN PROGRESS
+
+Phased rollout of the two audit entries below (spec reviewed by a second agent).
+- The GitHub repo is **public**: nothing that describes the open DB holes is pushed before
+  the migrations are applied. The hotfix commit carries only the code fix (Next 15.5.29, CSP,
+  server-side testimonial writes) with neutral comments/messages; the two migrations +
+  audit notes go to `main` in a follow-up PR after `db push`.
+- Order: `SUPABASE_SERVICE_ROLE_KEY` (sb_secret_) in Vercel Production + Preview → hotfix
+  branch preview → merge to `main` (user go) → `supabase db push` from this tree (user go)
+  → follow-up PR with migrations.
+- `20261216110000`: added `MAINTAIN` to the anon REVOKE and `ALTER DEFAULT PRIVILEGES FOR
+  ROLE postgres … FROM anon` so new tables don't re-grant anon writes.
+- After the lock-down is live, never revert the app code on `main` without the rollback SQL
+  first (old `TestimonialList` uses `select('*')`, which anon can no longer run).
+- Done: service key added to Vercel Production + Preview; hotfix pushed (`d8f5336`, advisory IDs
+  dropped from its notes); preview build Ready.
+- Done: user checked the preview; hotfix fast-forwarded to `main` and live on inoya.in.
+- Done: `supabase db push` applied `20261216100000` + `20261216110000`; anon email read, insert,
+  rate-limit RPC and bucket listing verified closed. User confirmed a live test submission works. Next: migrations PR.
+
+
+---
+
+## 2026-12-16 — Security audit fixes (items 2–6 of CHANGES-TO-MAKE.md)
+
+**Status:** IN PROGRESS (branch `feature/global-storefront` + hotfix branch for `main`)
+
+Live DB checked read-only with the Supabase CLI first: anon can read
+`testimonials.author_email` (0 approved rows carry an email today, so nothing has leaked
+yet), anon can INSERT testimonials directly and EXECUTE `rate_limit_check_and_record`,
+`rate_limits_anon_insert` is still live, and the storage SELECT policy
+`product_images_public_read_object` still allows listing. The `product-images` bucket has no
+size/MIME limits. Storage INSERT/DELETE policies are admin-only (no UPDATE policy; the app
+never upserts files).
+
+### Planned changes
+- `src/lib/supabase/service.ts` (new): server-only client using `SUPABASE_SERVICE_ROLE_KEY`
+  (the project's `sb_secret_` key), guarded by `import 'server-only'`
+- `src/app/(public)/community/actions.ts`: rate-limit RPC + insert through the service
+  client, only after validation
+- `src/components/public/TestimonialList.tsx`: explicit column list instead of `*`
+- New migration `20261216110000_lock_down_public_writes.sql`: column-level SELECT for anon
+  on testimonials (no email), drop `testimonials_public_insert`, revoke EXECUTE on the
+  rate-limit RPC from PUBLIC/anon/authenticated, revoke anon writes on every public table,
+  replace the listable storage SELECT policy with an admin-only one, bucket limits
+  5 MB + JPEG/PNG/WebP
+- Hotfix branch off `main`: Next 15.5.29 + config + the same testimonial code changes, so
+  production keeps working once the migrations land
+- Order to go live: Vercel env var → deploy hotfix → `supabase db push` → merge branch
+
+### Done (2026-12-16)
+- All code + migration changes above on this branch; tsc + `next build` pass.
+- Hotfix staged (not committed: no git identity on this machine) in worktree
+  `../inoya-hotfix`, branch `hotfix/security-2026-12-16`: tsc, build, and prod-server smoke
+  test (6 pages 200, new CSP, testimonials render) pass.
+
+### Still open
+- `SUPABASE_SERVICE_ROLE_KEY` (use the `sb_secret_` key) in `.env.local` and Vercel
+  Production + Preview. Until it's set, the testimonial form returns a generic error.
+- Push migrations `20261216100000` + `20261216110000` only after the hotfix is live.
+
+---
+
+## 2026-12-16 — Security audit before the Global Storefront preview
+
+**Status:** IN PROGRESS (branch `feature/global-storefront`)
+
+Focused source audit (security-audit skill method, no Cloudflare skill exists here) plus
+current advisories. Main finding: `next@15.5.15` (also live on `main`) has critical
+unauthenticated RCE advisories in the image optimizer for AVIF and SVG
+(GHSA-2xp9-vwfh-vxw4, GHSA-2464-fhr4-w9xw, both fixed by 15.5.28) and middleware-bypass
+advisories (GHSA-492v-c6pp-mqqv, GHSA-26hh-7cqf-hhc6). This site enables AVIF and
+`dangerouslyAllowSVG`.
+
+### Planned changes
+- `package.json` / lockfile: `next` → 15.5.29, `npm audit fix` for transitive deps
+  (postcss, sharp, ws, nanoid, source-map-js)
+- `next.config.js`: `dangerouslyAllowSVG: false` (all SVGs are local; Next serves them
+  unoptimized), CSP drops `'unsafe-eval'` in production (no eval in shipped chunks) and adds
+  `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`
+- New migration (NOT pushed to the live DB until the user OKs it): length limits on
+  `testimonials` matching the server action (anon can insert directly via PostgREST and
+  skip the action's checks), drop the unused `rate_limits_anon_insert` policy (the
+  SECURITY DEFINER RPC does the inserts)
+
+### Done (2026-12-16)
+- `next` 15.5.15 → 15.5.29; `npm audit fix` patched sharp 0.35.6, ws, nanoid,
+  source-map-js. Left: Next's own bundled `postcss@8.4.31` (build-time only, processes
+  our own CSS; clearing it needs Next 16).
+- `next.config.js` CSP + `dangerouslyAllowSVG: false` done.
+- Migration `20261216100000_testimonials_limits_rate_limits_policy.sql` written, NOT
+  pushed to the live DB (waiting for user OK).
+- Verified: tsc, `next build`, prod server headers, headless Chromium on 9 pages (/, shop,
+  product in US/AE/IN, about, community, contact, admin login): no CSP violations, no
+  console errors, no broken images; prices $25.99 / 105 AED / ₹950.
+
+### Still open
+- Push the migration (user OK). Remaining known gap: anon can still insert testimonials
+  directly, skipping the 3/hour rate limit (rows stay `pending`, never shown unapproved).
+  Full fix = insert with the service-role key server-side and drop the anon policy.
+- Live `main` runs next 15.5.15 — consider a hotfix to main before this branch merges.
+- Needs checking in the Supabase dashboard: storage INSERT/UPDATE/DELETE policies on
+  `product-images` (created in the dashboard, not in migrations).
+
+### Checked and fine
+Every admin server action calls `requireAdmin()`; admin layout re-checks behind the
+middleware; middleware uses `getUser()`; RLS admin policies use `admin_users` (incl. new
+`market_prices`); no service-role key in code; `.env.local` gitignored; login errors
+generic; testimonial action rate-limited and plain text; market boot script uses only
+constants; uploads JPEG/PNG/WebP ≤ 5 MB, admin only; `react@19.2.4` past the React2Shell fix.
+
+---
+
+## 2026-12-15 — Global Storefront: per-market prices + opt-in offers
+
+**Status:** IN PROGRESS (branch `feature/global-storefront`)
+
+Client proposal "Global Storefront": visitors are detected by country (Vercel
+`x-vercel-ip-country`) and shown prices for their market — India (₹), US ($),
+eurozone + euro microstates (€), South Africa (R), UAE (AED); everyone else USD.
+Every market has exactly India's admin inputs: an MRP plus a % or flat discount with
+optional dates (shades: optional MRP override + own discount). Discounts are opt-in
+offers everywhere (India too): pages show the MRP, the shopper applies an offer under
+"Available offers" and the price animates. Buy Now works for overseas buyers.
+Full plan: `C:\Users\l\.claude\plans\this-basically-what-we-luminous-cocke.md`.
+
+### Phases
+1. Data + admin — `market_prices` table, admin MRP rename, per-market price box,
+   date-timezone + revalidation fixes
+2. Country detection + prices on shop (middleware cookie, head script, CSS)
+3. Offers UX — no auto-apply, badge, smooth dropdown, live strikethrough
+4. Buy Now for overseas shoppers
+5. Final checks, preview deploy, merge after user OK
+
+### Progress (2026-12-15)
+- Phase 1 DONE: migration `20261215130727_market_prices.sql` pushed to the live DB
+  (RLS verified: anon read OK, anon insert blocked). Admin: "MRP (₹)" rename,
+  `MarketPricesSection` (product = required, shade = optional overrides), browser-side
+  validation, validate-before-write in actions, ISO dates converted in the browser
+  (fixes the 5h30 drift on every save), `revalidatePath('/', 'layout')` after saves.
+- Phase 2 DONE: middleware sets `ir_market` / `ir_cc` from `x-vercel-ip-country`
+  (admin guard unchanged, prefetches skipped); `?market=xx` QA override outside
+  production only; head boot script + `[data-mp]` CSS; cards show MRP + "Offer
+  available"; shop sort uses the visitor's market. Build: `/`, `/shop/[slug]`,
+  `/shop/{lips,eyes,face}` still ISR.
+- Phase 3 DONE (code): offers opt-in, badge, animated dropdown, live strikethrough
+  (`OfferPrice`), reduced-motion respected, 44px Apply buttons.
+- Phase 4 DONE (code): overseas Buy Now form (+country code phone, postcode optional
+  in UAE, country), message with ISO currency + market. India form unchanged.
+- Verified: tsc, production build, middleware curl matrix (IN/US/DE/BG/GB/JP/ZA/AE/MC,
+  no header), scratch checks for `markets.ts`, headless browser run of the UAE and
+  India Buy Now forms.
+- Fix: `/admin` had no page (logged-in admins got the 404); added
+  `src/app/admin/(protected)/page.tsx` redirecting to `/admin/testimonials` like login does.
+- Change (user correction): overseas markets now use exactly India's inputs — MRP + a
+  % or flat discount with optional dates (not a typed offer price). Migration
+  `20261215142034_market_prices_discounts.sql` converted the 4 rows already entered
+  into equivalent flat discounts (same final prices). Shades mirror India: optional
+  MRP override + own discount; the product's discount is still offered too.
+  `DiscountSection` takes a `market` prop and is reused per market. Verified in a
+  headless browser on Zyra (USD): badge "1", apply → $22.09 with $25.99 struck,
+  remove → $25.99; UAE card shows 105 AED + "Offer available".
+- Fix: admin discount box — the value label now shows % or the market's currency
+  (was hard-coded ₹), and switching Percent ⇄ Flat converts the value so the price
+  stays the same (€4.04 off €26.99 ⇄ 14.97%), rounded to 2 decimals. Also applies to
+  India's box (same `DiscountSection`).
+
+- DONE: "Something Extra" MRP line. The typed `• MRP: ₹950 (Inclusive of all
+  taxes)` line is replaced at display time (`withMarketMrp` in `src/lib/markets.ts`,
+  applied in `ShadeSelector`) with the MRP for the currency actually shown, shade
+  overrides included. India: "(Inclusive of all taxes)". Overseas: "(Excludes local
+  taxes & import duties)" (option b, user OK'd). The rest of the text is unchanged, and
+  there's no DB change. Admin "Something Extra" fields get a one-line hint saying the
+  line is filled in automatically. Plan reviewed by a fresh Opus agent. Watch out:
+  build the replacement with a function, not a `$1` string, or `$10.99` turns into the
+  bullet + `0.99`. Verified: tsc; 13 scratch cases (`\r\n`, `$10.99`, NBSP, `M.R.P.:`,
+  no MRP line, etc.); headless browser on :3001: Zyra $25.99 / €26.99 / R449 / 105 AED
+  / ₹950, Nuage $20, Velvet ₹999, other lines unchanged. No shade has a price override
+  in the live DB, so shade switching is covered by the code path only. `next build` not
+  run: dev servers on :3000/:3001 share `.next` (run it before the preview deploy).
+
+### Pending
+- DONE: all 12 sheet prices saved to the live DB (one-off SQL keyed by slug, not a
+  migration): flat discount = MRP − sheet price, no dates (always on). Verified 12/12.
+- User hand checks (admin, each market, Buy Now, phone)
+- Vercel preview + VPN check; merge to main only after user OK; `trail check` first
+
+### Files touched
+- New: `src/lib/{markets,money,datetime,marketBoot,useMarket}.ts`,
+  `src/components/admin/MarketPricesSection.tsx`,
+  `src/components/public/{MarketPrice,OfferPrice}.tsx`,
+  `src/app/admin/(protected)/page.tsx`, migrations `20261215130727_market_prices.sql`
+  and `20261215142034_market_prices_discounts.sql` (both applied to the live DB)
+- Changed: `src/middleware.ts`, `src/app/layout.tsx`, `src/styles/globals.css`,
+  `src/lib/{pricing,types}.ts`, products `actions.ts`, admin product page,
+  `ProductForm`, `VariantForm`, `VariantManager`, `DiscountSection`, `ProductCard`,
+  `ShadeSelector`, `OffersPanel`, `BuyNowModal`, `ShopClient`, the 6 public product pages
+
+### Client reminders (not code)
+- Shipping/Policies pages still say India-only shipping — client to send new text
+- Sheet prices for Nuage Tint (US/EU/ZA) and Velvet (EU) are not 15% off — confirm
+- Wording after the overseas MRP in "Something Extra" (see Next)
+
+---
+
 ## 2026-12-15 — Supabase CLI setup
 
 **Status:** DONE

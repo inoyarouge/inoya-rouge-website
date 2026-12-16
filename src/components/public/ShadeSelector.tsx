@@ -1,11 +1,14 @@
 'use client'
 
-import { useState, useMemo, useEffect, useRef } from 'react'
+import { useState, useMemo, useEffect, useRef, useId } from 'react'
 import Image from 'next/image'
 import type { Product, ProductVariant, Promotion, Offer } from '@/lib/types'
-import { computePriceFromOffers, formatINR, getAvailableOffers } from '@/lib/pricing'
+import { getMarketPricing, priceWithOffers, withMarketMrp } from '@/lib/markets'
+import { useMarket } from '@/lib/useMarket'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import BuyNowModal from './BuyNowModal'
 import OffersPanel from './OffersPanel'
+import OfferPrice from './OfferPrice'
 import ProductAccordion from './ProductAccordion'
 import { ChevronDown } from 'lucide-react'
 
@@ -24,11 +27,11 @@ export default function ShadeSelector({ variants, product, promotions = [] }: Sh
   const [isDescExpanded, setIsDescExpanded] = useState(false)
   const [descOverflows, setDescOverflows] = useState(false)
   const descRef = useRef<HTMLParagraphElement>(null)
-  const [appliedOfferIds, setAppliedOfferIds] = useState<string[]>(() =>
-    getAvailableOffers(product, variants[0], promotions)
-      .filter((o) => o.source === 'product' || o.source === 'variant')
-      .map((o) => o.id),
-  )
+  // Offers are opt-in: nothing is applied until the shopper taps Apply.
+  const [appliedOfferIds, setAppliedOfferIds] = useState<string[]>([])
+  const market = useMarket()
+  const reduceMotion = useReducedMotion()
+  const offersPanelId = useId()
 
   const selectedVariant = variants[selectedIndex] ?? variants[0]
 
@@ -38,22 +41,6 @@ export default function ShadeSelector({ variants, product, promotions = [] }: Sh
     selectedVariant?.description ||
     product.description ||
     null
-
-  // Accordion content also resolves per shade with product fallback, recomputed
-  // whenever the selected shade changes. Empty sections are filtered out.
-  const accordionItems = useMemo(
-    () =>
-      [
-        { title: 'What Am I?', content: selectedVariant?.about_product || product.about_product },
-        { title: 'Why Am I irresistible?', content: selectedVariant?.what_makes_unique || product.what_makes_unique },
-        { title: 'Use Me Now and U will never look back', content: selectedVariant?.how_to_use || product.how_to_use },
-        { title: 'You will love my ingredients', content: selectedVariant?.ingredients || product.ingredients },
-        { title: 'Something Extra', content: selectedVariant?.additional_info || product.additional_info },
-      ].filter(
-        (item): item is { title: string; content: string } => !!item.content,
-      ),
-    [selectedVariant, product],
-  )
 
   // The per-variant gallery. Fall back to the single `image_url` for legacy variants.
   const galleryImages = useMemo(() => {
@@ -78,25 +65,20 @@ export default function ShadeSelector({ variants, product, promotions = [] }: Sh
     setDescOverflows(el.scrollHeight > el.clientHeight)
   }, [resolvedDescription])
 
-  const offers: Offer[] = useMemo(
-    () => getAvailableOffers(product, selectedVariant, promotions),
-    [product, selectedVariant, promotions],
+  // Computed only once the market is known (after hydration), so offer dates are judged
+  // against the browser's clock rather than the cached page's render time.
+  const pricing = useMemo(
+    () => (market ? getMarketPricing(product, selectedVariant, market, promotions) : null),
+    [product, selectedVariant, market, promotions],
   )
+  const offers: Offer[] = useMemo(() => pricing?.offers ?? [], [pricing])
 
-  // Reconcile applied offers when the shade/variant changes. Drops IDs that no
-  // longer exist (e.g. variant-scoped discount that doesn't carry over to a new
-  // shade) and re-applies any auto-apply offers that have appeared.
+  // When the shade or market changes, drop applied offers that no longer exist (e.g. a
+  // shade-only discount). Nothing is ever applied automatically.
   useEffect(() => {
     setAppliedOfferIds((prev) => {
       const valid = prev.filter((id) => offers.some((o) => o.id === id))
-      const autoIds = offers
-        .filter((o) => o.source === 'product' || o.source === 'variant')
-        .map((o) => o.id)
-      const merged = Array.from(new Set([...valid, ...autoIds]))
-      return merged.length === prev.length &&
-        merged.every((id) => prev.includes(id))
-        ? prev
-        : merged
+      return valid.length === prev.length ? prev : valid
     })
   }, [offers])
 
@@ -110,10 +92,29 @@ export default function ShadeSelector({ variants, product, promotions = [] }: Sh
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     )
 
-  const basePrice = selectedVariant?.price_override ?? product.base_price
-  const priceInfo = computePriceFromOffers(basePrice, appliedOffers)
+  const indiaMrp = selectedVariant?.price_override ?? product.base_price
+  const priceMarket = pricing?.priceMarket ?? 'in'
+  const priceInfo = priceWithOffers(pricing?.mrp ?? indiaMrp, appliedOffers)
   const appliedOfferLabel =
     appliedOffers.length > 0 ? appliedOffers.map((o) => o.label).join(' + ') : null
+
+  // Accordion content resolves per shade with product fallback. Empty sections are
+  // filtered out. The typed MRP line in "Something Extra" is swapped for the MRP actually
+  // shown (India's until the market is known after hydration; the accordion starts
+  // closed, so the swap is never visible).
+  const displayMrp = pricing?.mrp ?? indiaMrp
+  const accordionItems = useMemo(() => {
+    const extra = selectedVariant?.additional_info || product.additional_info
+    return [
+      { title: 'What Am I?', content: selectedVariant?.about_product || product.about_product },
+      { title: 'Why Am I irresistible?', content: selectedVariant?.what_makes_unique || product.what_makes_unique },
+      { title: 'Use Me Now and U will never look back', content: selectedVariant?.how_to_use || product.how_to_use },
+      { title: 'You will love my ingredients', content: selectedVariant?.ingredients || product.ingredients },
+      { title: 'Something Extra', content: extra ? withMarketMrp(extra, displayMrp, priceMarket) : null },
+    ].filter(
+      (item): item is { title: string; content: string } => !!item.content,
+    )
+  }, [selectedVariant, product, displayMrp, priceMarket])
 
   const handleBuyNowClick = () => {
     if (product.buy_url) {
@@ -215,26 +216,14 @@ export default function ShadeSelector({ variants, product, promotions = [] }: Sh
               </div>
             )}
 
-            {/* Price */}
-            <div className="mb-6">
-              {priceInfo.hasDiscount ? (
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="font-sans text-[28px] text-burgundy font-medium tracking-tight">
-                    {formatINR(priceInfo.final)}
-                  </span>
-                  <span className="font-sans text-[18px] text-gray-400 line-through">
-                    {formatINR(priceInfo.original)}
-                  </span>
-                  <span className="font-sans text-[11px] text-burgundy border border-burgundy px-2 py-[2px] tracking-wide uppercase">
-                    Save {priceInfo.discountPercent}%
-                  </span>
-                </div>
-              ) : (
-                <span className="font-sans text-[28px] text-burgundy tracking-tight font-medium">
-                  {formatINR(priceInfo.final)}
-                </span>
-              )}
-            </div>
+            {/* Price — MRP until an offer is applied, then the animated offer price */}
+            <OfferPrice
+              product={product}
+              variant={selectedVariant}
+              market={market}
+              priceMarket={priceMarket}
+              priceInfo={priceInfo}
+            />
 
             <hr className="border-gray-200 mb-8" />
 
@@ -291,26 +280,56 @@ export default function ShadeSelector({ variants, product, promotions = [] }: Sh
                 type="button"
                 onClick={() => setIsOffersOpen((o) => !o)}
                 aria-expanded={isOffersOpen}
-                className="w-full border border-gray-200 text-burgundy text-xs uppercase tracking-[0.15em] py-4 bg-transparent hover:border-burgundy/30 hover:bg-burgundy/5 transition-all outline-none flex items-center justify-center gap-2"
+                aria-controls={offersPanelId}
+                className="relative w-full min-h-[50px] border border-gray-200 text-burgundy text-xs uppercase tracking-[0.15em] py-4 bg-transparent hover:border-burgundy/30 hover:bg-burgundy/5 transition-all outline-none focus-visible:ring-2 focus-visible:ring-burgundy flex items-center justify-center gap-2"
               >
                 <span>AVAILABLE OFFERS</span>
-                {offers.length > 0 && (
-                  <span className="text-xs text-burgundy/70">({offers.length})</span>
-                )}
                 <ChevronDown
                   size={14}
-                  className={`transition-transform ${isOffersOpen ? 'rotate-180' : ''}`}
+                  className={`transition-transform duration-300 ${isOffersOpen ? 'rotate-180' : ''}`}
                 />
+                {/* Count badge, top-right corner. Absolutely positioned: no layout shift. */}
+                <AnimatePresence>
+                  {offers.length > 0 && (
+                    <motion.span
+                      key="offer-badge"
+                      initial={reduceMotion ? false : { scale: 0, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0, opacity: 0 }}
+                      transition={{ type: 'spring', stiffness: 500, damping: 28 }}
+                      aria-label={`${offers.length} offer${offers.length > 1 ? 's' : ''} available`}
+                      className="absolute -top-2.5 -right-2.5 min-w-[22px] h-[22px] px-1.5 rounded-full bg-burgundy text-white text-[11px] font-medium tracking-normal leading-none flex items-center justify-center shadow-sm"
+                    >
+                      {offers.length}
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </button>
 
-              {isOffersOpen && (
-                <OffersPanel
-                  offers={offers}
-                  appliedOfferIds={appliedOfferIds}
-                  onToggle={toggleOffer}
-                  savings={priceInfo.original - priceInfo.final}
-                />
-              )}
+              {/* Smooth height animation instead of the panel popping in. */}
+              <AnimatePresence initial={false}>
+                {isOffersOpen && (
+                  <motion.div
+                    key="offers-panel"
+                    id={offersPanelId}
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={reduceMotion ? { duration: 0 } : { duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+                    className="overflow-hidden"
+                    data-lenis-prevent="true"
+                  >
+                    <OffersPanel
+                      offers={offers}
+                      appliedOfferIds={appliedOfferIds}
+                      onToggle={toggleOffer}
+                      savings={priceInfo.original - priceInfo.final}
+                      market={market}
+                      priceMarket={priceMarket}
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               <button
                 type="button"
@@ -343,6 +362,8 @@ export default function ShadeSelector({ variants, product, promotions = [] }: Sh
         quantity={quantity}
         priceInfo={priceInfo}
         appliedOfferLabel={appliedOfferLabel}
+        market={market ?? 'in'}
+        priceMarket={priceMarket}
       />
     </div>
   )

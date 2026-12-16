@@ -3,8 +3,8 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import ProductForm from '@/components/admin/ProductForm'
 import VariantManager from '@/components/admin/VariantManager'
-import type { Product, ProductVariant, Collection, Discount, VariantImage } from '@/lib/types'
-import { normalizeDiscount } from '@/lib/pricing'
+import type { Product, ProductVariant, Collection } from '@/lib/types'
+import { PRODUCT_SELECT, normalizeProduct } from '@/lib/pricing'
 import { ArrowLeft } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
@@ -32,7 +32,7 @@ export default async function ProductEditPage({
   if (!isNew) {
     const productPromise = supabase
       .from('products')
-      .select('*, product_variants(*, discounts(*), variant_images(*)), discounts(*)')
+      .select(PRODUCT_SELECT)
       .eq('id', id)
       .single()
 
@@ -43,18 +43,9 @@ export default async function ProductEditPage({
 
     if (!productRes.data) notFound()
 
-    const { product_variants, discounts, ...rest } = productRes.data
-    product = { ...rest, discount: normalizeDiscount(discounts) } as Product
-    variants = ((product_variants ?? []) as (ProductVariant & {
-      discounts?: unknown
-      variant_images?: VariantImage[]
-    })[])
-      .map(({ discounts: vd, variant_images, ...v }) => ({
-        ...v,
-        discount: normalizeDiscount(vd as Discount | Discount[] | null | undefined),
-        images: (variant_images ?? []).slice().sort((a, b) => a.sort_order - b.sort_order),
-      }))
-    variants.sort((a, b) => a.sort_order - b.sort_order)
+    // Admin sees every shade, including inactive ones.
+    product = normalizeProduct(productRes.data, { activeVariantsOnly: false })
+    variants = product.variants ?? []
     collections = (collectionsRes.data ?? []) as Collection[]
   } else {
     const { data } = await collectionsPromise
@@ -83,6 +74,7 @@ export default async function ProductEditPage({
           <VariantManager
             productId={product.id}
             productBasePrice={product.base_price}
+            productMarketPrices={product.market_prices ?? []}
             variants={variants}
           />
         </div>
