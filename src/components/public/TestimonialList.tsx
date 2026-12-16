@@ -5,7 +5,8 @@ export default async function TestimonialList() {
     const supabase = createPublicClient()
     const { data } = await supabase
         .from('testimonials')
-        .select('*')
+        // Explicit columns: the public site only needs these fields.
+        .select('id, author_name, title, content, status, created_at, sort_order')
         .eq('status', 'approved')
         .order('sort_order', { ascending: true })
 

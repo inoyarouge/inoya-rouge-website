@@ -1,7 +1,7 @@
 'use server'
 
 import { headers } from 'next/headers'
-import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 
 const RATE_LIMIT_MAX = 3
 const RATE_LIMIT_WINDOW_SECONDS = 60 * 60 // 1 hour
@@ -45,7 +45,14 @@ export async function submitTestimonial(formData: FormData): Promise<{ success: 
     return { success: false, error: 'HTML is not allowed in submissions.' }
   }
 
-  const supabase = await createClient()
+  // Writes go through the server-only client, after validation and the rate limit.
+  let supabase: ReturnType<typeof createServiceClient>
+  try {
+    supabase = createServiceClient()
+  } catch {
+    console.error('submitTestimonial: service client not configured')
+    return { success: false, error: 'Submission failed. Please try again.' }
+  }
 
   const { data: allowed, error: rlError } = await supabase.rpc('rate_limit_check_and_record', {
     p_bucket: bucket,

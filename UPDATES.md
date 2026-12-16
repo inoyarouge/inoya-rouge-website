@@ -1,3 +1,22 @@
+## 2026-12-16 — Security hotfix for production (main)
+
+**Status:** IN PROGRESS (branch `hotfix/security-2026-12-16`)
+
+Cut from `main` so the live site gets the fixes without waiting for the Global Storefront merge.
+- `next` 15.5.15 → 15.5.29 + `npm audit fix`
+- `next.config.js`: `dangerouslyAllowSVG: false`, CSP without `unsafe-eval` in production,
+  plus `object-src`, `base-uri`, `form-action`, `frame-ancestors`
+- Testimonial form writes go through a server-only client (`src/lib/supabase/service.ts`)
+  after validation and the rate limit; needs `SUPABASE_SERVICE_ROLE_KEY` (server-only, never
+  `NEXT_PUBLIC_`) in `.env.local` and Vercel
+- `TestimonialList` selects only the columns it renders
+
+Files: `package.json`, `package-lock.json`, `next.config.js`,
+`src/app/(public)/community/actions.ts`, `src/components/public/TestimonialList.tsx`,
+`src/lib/supabase/service.ts`.
+
+---
+
 ## 2026-12-15 — Supabase CLI setup
 
 **Status:** DONE
