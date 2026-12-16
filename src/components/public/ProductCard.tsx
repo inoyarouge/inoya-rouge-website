@@ -55,7 +55,7 @@ export default function ProductCard({ product, variant = 'default' }: { product:
             </div>
 
             {/* Product Name — Playfair Display regular (font-display), left aligned */}
-            <h3 className="font-display text-[18px] md:text-[22px] text-burgundy tracking-wide leading-snug line-clamp-2 pl-0.5 group-hover:text-burgundy-red transition-colors">
+            <h3 className="font-display text-[18px] md:text-[22px] text-burgundy tracking-wide leading-snug line-clamp-2 min-h-[2.75em] pl-0.5 group-hover:text-burgundy-red transition-colors">
               {product.name}
             </h3>
 
@@ -143,7 +143,7 @@ export default function ProductCard({ product, variant = 'default' }: { product:
             )}
           </div>
           <div className="mt-3">
-            <h3 className="font-sans text-[20px] text-burgundy tracking-tight leading-tight">{product.name}</h3>
+            <h3 className="font-sans text-[20px] text-burgundy tracking-tight leading-tight line-clamp-2 min-h-[2.5em]">{product.name}</h3>
             <div className="flex flex-wrap items-center gap-2 mt-1 min-h-[21px]">
               <MarketMrp
                 product={product}
@@ -191,7 +191,7 @@ export default function ProductCard({ product, variant = 'default' }: { product:
       </div>
       <div className="mt-4 space-y-1">
         <p className="text-[10px] text-gray-400 uppercase tracking-widest">{product.collection || product.category}</p>
-        <h3 className="font-serif text-lg leading-tight">{product.name}</h3>
+        <h3 className="font-serif text-lg leading-tight line-clamp-2 min-h-[2.5em]">{product.name}</h3>
         <div className="flex items-center justify-between pt-1">
           <div className="flex items-center gap-2">
             <MarketMrp product={product} variant={currentVariant} className="font-medium text-gray-900" />
