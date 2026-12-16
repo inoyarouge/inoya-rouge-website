@@ -1,3 +1,18 @@
+## 2026-12-16 — Database lock-down migrations
+
+**Status:** DONE (applied to the live database with `supabase db push`)
+
+- `20261216100000`: length limits on new testimonials; drop the unused anon insert policy
+  on `rate_limits`
+- `20261216110000`: anon can read only the rendered testimonial columns; testimonial inserts
+  and the rate-limit function are service-role only; anon has no table writes; the
+  product-images bucket is admin-list only, limited to 5 MB JPEG/PNG/WebP
+- Verified with the anon key after the push, and a live form submission works
+- Do not roll the app back to a build older than `d8f5336`: it reads testimonials with
+  `select(*)` and writes with the anon key, both of which are now refused
+
+---
+
 ## 2026-12-16 — Security hotfix for production (main)
 
 **Status:** IN PROGRESS (branch `hotfix/security-2026-12-16`)
