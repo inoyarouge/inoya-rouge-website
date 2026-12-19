@@ -23,7 +23,7 @@ const sections = [
         icon: <Calendar className="w-6 h-6 text-brand-rose" strokeWidth={1.5} />,
         body: (
             <div className="space-y-4">
-                <p>Delivery timelines depend on the destination location and logistics partner. In most cases, orders are delivered within 3–7 business days across India.</p>
+                <p>Delivery timelines depend on the destination location and logistics partner. In most cases, orders are delivered within 3–7 business days across India. (Shipping and delivery to other countries takes 14–25 business days from the order’s ship date. In addition, shipping some products to certain locations may not be possible.) During holiday and festival seasons, these timelines may vary.</p>
             </div>
         )
     },

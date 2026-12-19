@@ -1,3 +1,14 @@
+## 2026-12-19 — International delivery time on the Shipping & Delivery page
+
+**Status:** DONE (code; branch `feature/global-storefront`, on the Vercel preview, not on main)
+
+Client sent the overseas text: 14–25 business days from the ship date, some products can't go to
+some locations, and timelines vary in holiday and festival seasons. Added after "across India" in
+Delivery Timeline, in brackets as asked, with light grammar fixes.
+- `src/components/public/ShippingDeliveryContent.tsx`
+
+---
+
 ## 2026-12-19 — Product page: right column scrolls right away
 
 **Status:** DONE (code; branch `feature/global-storefront`, not committed or deployed)
