@@ -1,3 +1,49 @@
+## 2026-12-19 — Product page: right column scrolls right away
+
+**Status:** DONE (code; branch `feature/global-storefront`, not committed or deployed)
+
+User: scrolling over the right column moved the left one first (the right was `sticky` from its top,
+so anything below the fold waited for the left column to finish).
+- Now one page scroll: both columns move together at once; the details column pins by its BOTTOM,
+  only when Buy Now is fully in view, while a longer left column finishes. Phones unchanged.
+- Tried and dropped: a separate scroll box per column. The page could move on while a column was
+  part-scrolled, cutting off Buy Now and the accordion.
+- `ShadeSelector.tsx`
+
+---
+
+## 2026-12-19 — Product page offers: coupon bar and ticket
+
+**Status:** DONE (code; branch `feature/global-storefront`, not committed or deployed)
+
+User wants the product page's offers section as eye-catching as the new card tag.
+- "Available offers" button: with a live offer it becomes a peach bar with a dashed burgundy edge,
+  tag icon, "Grab 15% off" and the gold shine; once applied it reads "Offer applied", no shine.
+  Buy Now stays the only full-width solid burgundy button.
+- Each offer is a ticket: burgundy "15% OFF" stub, notches, "You save $3.90", solid Apply button.
+- Offers stay opt-in; price maths unchanged.
+- `ShadeSelector.tsx`, `OffersPanel.tsx`, `src/styles/globals.css` (`.offer-shine`, `.offer-ticket`)
+
+---
+
+## 2026-12-19 — Product card offer tag: burgundy coupon, "Grab 15% off"
+
+**Status:** DONE (code; branch `feature/global-storefront`, not committed or deployed)
+
+User picked demo version A to replace the thin "Offer available" outline on every product card
+(shop, category pages, homepage carousel, related products).
+- Solid burgundy mini coupon with notched sides, tag icon and a gold shine every 4s (CSS only,
+  transform only, off under prefers-reduced-motion).
+- Shows the product's real discount; with several live offers, the one that saves the most.
+  Prices and the offer rules are unchanged; the offer is still applied on the product page.
+- `src/lib/pricing.ts`: `bestOfferAmount()`
+- `src/components/public/MarketPrice.tsx`: `OfferAvailableTag` renamed `OfferTag`
+- `src/components/public/ProductCard.tsx`, `src/styles/globals.css` (`.offer-coupon`)
+- Checked on the dev server with `?market=us` (desktop) and `?market=za` (375px). India has no
+  live offers now, so no tag shows there until one is added in admin.
+
+---
+
 ## 2026-12-16 — To do later (parked by the user)
 
 **Status:** PENDING (not started; user will come back to these)

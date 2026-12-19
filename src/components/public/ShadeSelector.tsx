@@ -3,14 +3,15 @@
 import { useState, useMemo, useEffect, useRef, useId } from 'react'
 import Image from '@/components/public/BlurImage'
 import type { Product, ProductVariant, Promotion, Offer } from '@/lib/types'
-import { getMarketPricing, priceWithOffers, withMarketMrp } from '@/lib/markets'
+import { formatMoney, getMarketPricing, priceWithOffers, withMarketMrp } from '@/lib/markets'
+import { bestOfferAmount } from '@/lib/pricing'
 import { useMarket } from '@/lib/useMarket'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import BuyNowModal from './BuyNowModal'
 import OffersPanel from './OffersPanel'
 import OfferPrice from './OfferPrice'
 import ProductAccordion from './ProductAccordion'
-import { ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, Tag } from 'lucide-react'
 
 interface ShadeSelectorProps {
   variants: ProductVariant[]
@@ -95,6 +96,7 @@ export default function ShadeSelector({ variants, product, promotions = [] }: Sh
   const indiaMrp = selectedVariant?.price_override ?? product.base_price
   const priceMarket = pricing?.priceMarket ?? 'in'
   const priceInfo = priceWithOffers(pricing?.mrp ?? indiaMrp, appliedOffers)
+  const bestAmount = bestOfferAmount(offers, priceInfo.original, (n) => formatMoney(n, priceMarket))
   const appliedOfferLabel =
     appliedOffers.length > 0 ? appliedOffers.map((o) => o.label).join(' + ') : null
 
@@ -125,12 +127,12 @@ export default function ShadeSelector({ variants, product, promotions = [] }: Sh
   }
 
   return (
-    <div className="bg-cream min-h-[calc(100dvh-60px)] md:py-16 py-8">
+    <div className="bg-cream min-h-[calc(100dvh-60px)] md:py-0 py-8">
       <div className="max-w-[1200px] 2xl:max-w-[1400px] mx-auto px-4">
         <div className="flex flex-col md:flex-row gap-8 md:gap-16 items-start">
 
-          {/* Left Column: Images + Accordion */}
-          <div className="w-full md:w-[55%] 2xl:w-[60%] flex flex-col gap-8 md:gap-12">
+          {/* Left Column: Images + Accordion. */}
+          <div className="w-full md:w-[55%] 2xl:w-[60%] flex flex-col gap-8 md:gap-12 md:py-16">
 
             {/* Images */}
             <div className="flex flex-col-reverse md:flex-row gap-4">
@@ -189,8 +191,10 @@ export default function ShadeSelector({ variants, product, promotions = [] }: Sh
             )}
           </div>
 
-          {/* Right Column: Product Content */}
-          <div className="w-full md:w-[45%] 2xl:w-[40%] flex flex-col md:py-4 md:sticky md:top-28 md:self-start">
+          {/* Right Column: Product Content. Pinned by its bottom edge (self-end + bottom-0): it
+              scrolls with the page until Buy Now is in view, then waits for a longer left
+              column. The min height keeps a short column at the top of the screen. */}
+          <div className="w-full md:w-[45%] 2xl:w-[40%] flex flex-col md:pt-20 md:pb-10 md:sticky md:bottom-0 md:self-end md:min-h-[calc(100dvh-60px)]">
             <h1 className="font-serif text-4xl lg:text-5xl 2xl:text-6xl leading-[1.1] text-burgundy mb-6 tracking-wide">
               {product.name}
             </h1>
@@ -281,9 +285,26 @@ export default function ShadeSelector({ variants, product, promotions = [] }: Sh
                 onClick={() => setIsOffersOpen((o) => !o)}
                 aria-expanded={isOffersOpen}
                 aria-controls={offersPanelId}
-                className="relative w-full min-h-[50px] border border-gray-200 text-burgundy text-xs uppercase tracking-[0.15em] py-4 bg-transparent hover:border-burgundy/30 hover:bg-burgundy/5 transition-all outline-none focus-visible:ring-2 focus-visible:ring-burgundy flex items-center justify-center gap-2"
+                className={`relative w-full min-h-[50px] border text-burgundy text-xs uppercase tracking-[0.15em] py-4 transition-all outline-none focus-visible:ring-2 focus-visible:ring-burgundy flex items-center justify-center gap-2 ${
+                  bestAmount
+                    ? 'border-dashed border-burgundy/50 bg-peach font-semibold hover:border-burgundy'
+                    : 'border-gray-200 bg-transparent hover:border-burgundy/30 hover:bg-burgundy/5'
+                }`}
               >
-                <span>AVAILABLE OFFERS</span>
+                {bestAmount && appliedOffers.length === 0 && <span aria-hidden="true" className="offer-shine" />}
+                {bestAmount &&
+                  (appliedOffers.length > 0 ? (
+                    <Check size={14} aria-hidden="true" />
+                  ) : (
+                    <Tag size={14} aria-hidden="true" />
+                  ))}
+                <span>
+                  {!bestAmount
+                    ? 'Available offers'
+                    : appliedOffers.length > 0
+                      ? `${appliedOffers.length > 1 ? `${appliedOffers.length} offers` : 'Offer'} applied`
+                      : `Grab ${bestAmount} off`}
+                </span>
                 <ChevronDown
                   size={14}
                   className={`transition-transform duration-300 ${isOffersOpen ? 'rotate-180' : ''}`}
@@ -323,6 +344,7 @@ export default function ShadeSelector({ variants, product, promotions = [] }: Sh
                       offers={offers}
                       appliedOfferIds={appliedOfferIds}
                       onToggle={toggleOffer}
+                      mrp={priceInfo.original}
                       savings={priceInfo.original - priceInfo.final}
                       market={market}
                       priceMarket={priceMarket}

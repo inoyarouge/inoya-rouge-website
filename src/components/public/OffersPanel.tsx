@@ -1,8 +1,9 @@
 'use client'
 
 import type { Offer } from '@/lib/types'
-import { Tag, Check } from 'lucide-react'
-import { formatMoney, type Market } from '@/lib/markets'
+import { Check } from 'lucide-react'
+import { formatMoney, priceWithOffers, type Market } from '@/lib/markets'
+import { bestOfferAmount } from '@/lib/pricing'
 
 function formatEndDate(iso: string): string {
   const d = new Date(iso)
@@ -13,6 +14,7 @@ export default function OffersPanel({
   offers,
   appliedOfferIds,
   onToggle,
+  mrp,
   savings,
   market,
   priceMarket,
@@ -20,6 +22,8 @@ export default function OffersPanel({
   offers: Offer[]
   appliedOfferIds: string[]
   onToggle: (offerId: string) => void
+  /** Price the offers come off. */
+  mrp: number
   savings: number
   /** null until hydrated. */
   market: Market | null
@@ -41,35 +45,41 @@ export default function OffersPanel({
   const appliedCount = appliedOfferIds.length
 
   return (
-    <div className="border border-gray-200">
-      {appliedCount > 0 && (
-        <div className="flex items-center justify-between px-4 py-2 bg-burgundy/5 border-b border-gray-100 text-[12px] text-burgundy">
-          <span className="uppercase tracking-[0.1em]">
-            {appliedCount} offer{appliedCount > 1 ? 's' : ''} applied
-          </span>
+    <div className="flex flex-col gap-2">
+      {/* Combined total, only when it adds something to the tickets below. */}
+      {appliedCount > 1 && (
+        <div className="flex items-center justify-between px-4 py-2 bg-burgundy/5 text-[12px] text-burgundy">
+          <span className="uppercase tracking-[0.1em]">{appliedCount} offers applied</span>
           <span className="font-medium">Save {formatMoney(savings, priceMarket)}</span>
         </div>
       )}
-      <div className="divide-y divide-gray-100">
-        {offers.map((offer) => {
-          const isApplied = appliedOfferIds.includes(offer.id)
-          return (
-            <div
-              key={offer.id}
-              className="flex items-start justify-between gap-3 p-4"
-            >
-              <div className="flex items-start gap-3 min-w-0">
-                <Tag size={16} className="text-burgundy shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <div className="text-sm font-medium text-gray-900 break-words">
-                    {offer.label}
-                  </div>
-                  {offer.endsAt && (
-                    <div className="text-xs text-gray-500 mt-0.5">
-                      Valid until {formatEndDate(offer.endsAt)}
-                    </div>
-                  )}
+      {offers.map((offer) => {
+        const isApplied = appliedOfferIds.includes(offer.id)
+        const saving = mrp - priceWithOffers(mrp, [offer]).final
+        return (
+          <div key={offer.id} className="offer-ticket bg-peach">
+            <div className="flex flex-col items-center justify-center bg-burgundy text-cream py-4 px-1 text-center">
+              <span className="font-display text-[26px] leading-none">
+                {bestOfferAmount([offer], mrp, (n) => formatMoney(n, priceMarket))}
+              </span>
+              <span className="mt-1 text-[10px] uppercase tracking-[0.2em] leading-none">Off</span>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 py-4 pl-5 pr-4 min-w-0">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-burgundy">
+                  You save {formatMoney(saving, priceMarket)}
                 </div>
+                <div className="text-xs text-gray-600 mt-0.5 break-words">
+                  {offer.source === 'promotion'
+                    ? offer.label
+                    : `On this ${offer.source === 'variant' ? 'shade' : 'product'}`}
+                </div>
+                {offer.endsAt && (
+                  <div className="text-xs text-gray-600 mt-0.5">
+                    Valid until {formatEndDate(offer.endsAt)}
+                  </div>
+                )}
               </div>
 
               <button
@@ -77,25 +87,24 @@ export default function OffersPanel({
                 onClick={() => onToggle(offer.id)}
                 aria-pressed={isApplied}
                 title={isApplied ? 'Tap to remove this offer' : 'Apply this offer'}
-                className={`group/btn shrink-0 min-h-[44px] text-[11px] uppercase tracking-[0.15em] px-4 py-2 border transition-colors duration-300 ${isApplied
-                    ? 'border-burgundy bg-burgundy text-white'
-                    : 'border-gray-300 text-burgundy hover:border-burgundy hover:bg-burgundy/5'
-                  }`}
+                className={`shrink-0 min-h-[44px] min-w-[92px] inline-flex items-center justify-center gap-1 rounded-sm border border-burgundy text-[11px] font-medium uppercase tracking-[0.15em] px-4 transition-colors duration-300 outline-none focus-visible:ring-2 focus-visible:ring-burgundy focus-visible:ring-offset-2 ${
+                  isApplied
+                    ? 'bg-transparent text-burgundy hover:bg-burgundy/5'
+                    : 'bg-burgundy text-white hover:bg-burgundy-red'
+                }`}
               >
-                <span className="relative inline-block after:absolute after:-bottom-0.5 after:left-0 after:h-[1px] after:w-full after:origin-bottom-right after:scale-x-0 after:bg-current after:transition-transform after:duration-500 group-hover/btn:after:origin-bottom-left group-hover/btn:after:scale-x-100">
-                  {isApplied ? (
-                    <span className="inline-flex items-center gap-1">
-                      <Check size={12} /> Applied
-                    </span>
-                  ) : (
-                    'Apply Offer'
-                  )}
-                </span>
+                {isApplied ? (
+                  <>
+                    <Check size={12} aria-hidden="true" /> Applied
+                  </>
+                ) : (
+                  'Apply'
+                )}
               </button>
             </div>
-          )
-        })}
-      </div>
+          </div>
+        )
+      })}
     </div>
   )
 }

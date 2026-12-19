@@ -218,3 +218,77 @@ html[data-market="za"] [data-mp]:not([data-mp="za"]),
 html[data-market="ae"] [data-mp]:not([data-mp="ae"]) {
   display: none !important;
 }
+
+/* ─── Offer coupon tag (product cards) ────────────────────────────────────── */
+/* The mask cuts the two side notches and also clips the shine to the coupon shape. */
+.offer-coupon {
+  --notches:
+    radial-gradient(circle 4.5px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 4.5px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 14px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: theme('colors.burgundy');
+  color: theme('colors.cream');
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  -webkit-mask: var(--notches);
+  mask: var(--notches);
+}
+
+.offer-coupon::after,
+.offer-shine::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(105deg, rgba(232, 196, 110, 0) 20%, rgba(232, 196, 110, 0.75) 50%, rgba(232, 196, 110, 0) 80%);
+  transform: translateX(-120%) skewX(-20deg);
+  pointer-events: none;
+  animation: offerShine 4s ease-in-out infinite;
+}
+
+/* Sweeps in the first ~0.9s, then rests */
+@keyframes offerShine {
+  0%        { transform: translateX(-120%) skewX(-20deg); }
+  22%, 100% { transform: translateX(400%) skewX(-20deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .offer-coupon::after,
+  .offer-shine::after {
+    display: none;
+  }
+}
+
+/* Shine layer for elements that can't clip their own content (e.g. a corner badge). */
+.offer-shine {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Offer ticket on the product page: notches top and bottom where the stub meets the body. */
+.offer-ticket {
+  --stub: 84px;
+  --notches:
+    radial-gradient(circle 7px at var(--stub) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle 7px at var(--stub) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+  display: grid;
+  grid-template-columns: var(--stub) 1fr;
+  border-radius: 4px;
+  overflow: hidden;
+  -webkit-mask: var(--notches);
+  mask: var(--notches);
+}

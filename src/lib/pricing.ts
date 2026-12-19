@@ -128,6 +128,20 @@ export function offerAmountLabel(
   return pct >= 1 ? `${pct}%` : formatFlat(value)
 }
 
+/** The amount of the single offer that saves the most on this price ("15%"), or null if none. */
+export function bestOfferAmount(
+  offers: Offer[],
+  base: number,
+  formatFlat: (n: number) => string,
+): string | null {
+  const saving = (o: Offer) =>
+    o.discountType === 'percent' ? (base * o.discountValue) / 100 : o.discountValue
+  const [first, ...rest] = offers
+  if (!first) return null
+  const best = rest.reduce((a, b) => (saving(b) > saving(a) ? b : a), first)
+  return offerAmountLabel(best.discountType, best.discountValue, base, formatFlat)
+}
+
 export function getAvailableOffers(
   product: Product,
   variant: ProductVariant | null | undefined,

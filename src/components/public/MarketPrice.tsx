@@ -1,7 +1,9 @@
 'use client'
 
+import { Tag } from 'lucide-react'
 import type { Product, ProductVariant } from '@/lib/types'
 import { MARKET_CODES, formatMoney, getMarketPricing } from '@/lib/markets'
+import { bestOfferAmount } from '@/lib/pricing'
 import { useMarket } from '@/lib/useMarket'
 
 /**
@@ -33,23 +35,28 @@ export function MarketMrp({
 }
 
 /**
- * "Offer available" tag, shown when the visitor's market has a live offer. It renders only
- * after hydration (market and the real current time known), so offer start/end dates are
- * judged in the browser, not at the cached page's render time. Sits inline beside the
- * price, so its late arrival causes no layout shift.
+ * "Grab 15% off" coupon tag, shown when the visitor's market has a live offer; with several,
+ * it names the one that saves the most. It renders only after hydration (market and the real
+ * current time known), so offer start/end dates are judged in the browser, not at the cached
+ * page's render time. Sits beside the price in a row that reserves its height;
+ * on narrow two-column phone cards it wraps below the price.
  */
-export function OfferAvailableTag({
+export function OfferTag({
   product,
   variant,
-  className = 'font-sans text-[9px] tracking-[1.5px] uppercase text-burgundy border border-burgundy/40 px-1.5 py-[2px] leading-none whitespace-nowrap',
 }: {
   product: Product
   variant: ProductVariant | null | undefined
-  className?: string
 }) {
   const market = useMarket()
   if (!market) return null
-  const { offers } = getMarketPricing(product, variant, market)
-  if (offers.length === 0) return null
-  return <span className={className}>Offer available</span>
+  const { offers, mrp, priceMarket } = getMarketPricing(product, variant, market)
+  const amount = bestOfferAmount(offers, mrp, (n) => formatMoney(n, priceMarket))
+  if (!amount) return null
+  return (
+    <span className="offer-coupon font-sans">
+      <Tag size={12} aria-hidden="true" className="shrink-0" />
+      Grab {amount} off
+    </span>
+  )
 }
