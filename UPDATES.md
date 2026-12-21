@@ -1,3 +1,13 @@
+## 2026-12-21 — Returns policy: overseas line moved to the end
+
+**Status:** DONE (branch `feature/global-storefront`, not committed)
+
+User asked to move "Deliveries made outside India are non-returnable." to the bottom of the
+Returns & Exchange section, after the stock availability line.
+- `src/components/public/ReturnsRefundsContent.tsx`
+
+---
+
 ## 2026-12-21 — Returns policy: overseas deliveries can't be returned
 
 **Status:** DONE (branch `feature/global-storefront`, pushed to the preview)

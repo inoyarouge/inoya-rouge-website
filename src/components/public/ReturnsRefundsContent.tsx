@@ -14,7 +14,6 @@ const sections = [
         body: (
             <div className="space-y-4">
                 <p>We follow a no return / no exchange policy once the product has been opened or used.</p>
-                <p>Deliveries made outside India are non-returnable.</p>
                 <p>Returns or exchanges are accepted only if:</p>
                 <ul className="list-disc pl-5 space-y-2">
                     <li>The product is unused, and</li>
@@ -24,6 +23,7 @@ const sections = [
                 <p>Any such concern must be reported within 24 hours of receiving the order by contacting our customer care team with supporting details/images.</p>
                 <p>Please allow us upto 2 Working days to address the issue. However, we will try to address the issue on the same day.</p>
                 <p>Please note that the exchanges will depend upon the Stock availability.</p>
+                <p>Deliveries made outside India are non-returnable.</p>
             </div>
         )
     },
