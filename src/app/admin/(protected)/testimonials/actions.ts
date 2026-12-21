@@ -36,6 +36,31 @@ export async function deleteTestimonial(id: string) {
   revalidatePath('/admin/testimonials')
 }
 
+/** Sets the day a review was received (YYYY-MM-DD, India time). Returns the saved timestamp. */
+export async function updateTestimonialDate(id: string, date: string): Promise<string> {
+  const { supabase } = await requireAdmin()
+
+  // Noon in India falls on the same calendar day in UTC, so server and browser agree.
+  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T12:00:00+05:30`) : null
+  if (!parsed || isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+    throw new Error('Invalid date')
+  }
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+  if (date > today) throw new Error('Date cannot be in the future')
+
+  const created_at = parsed.toISOString()
+  const { data, error } = await supabase
+    .from('testimonials')
+    .update({ created_at })
+    .eq('id', id)
+    .select('id')
+
+  if (error || !data?.length) throw new Error('Failed to update testimonial date')
+  revalidatePath('/admin/testimonials')
+  revalidatePath('/community')
+  return created_at
+}
+
 export async function reorderTestimonials(items: { id: string; sort_order: number }[]) {
   const { supabase } = await requireAdmin()
 

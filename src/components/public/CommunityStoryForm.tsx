@@ -35,7 +35,7 @@ export default function CommunityStoryForm() {
     )
   }
 
-  const inputStyles = "w-full bg-white/95 border border-burgundy-dark/30 font-sans text-[15px] text-gray-900 placeholder:text-gray-400 px-6 py-4 focus:outline-none focus:border-burgundy focus:ring-1 focus:ring-burgundy/20 transition-all rounded-none shadow-sm"
+  const inputStyles = "w-full bg-white/95 border border-burgundy-dark/30 font-sans text-[16px] md:text-[15px] text-gray-900 placeholder:text-gray-400 px-6 py-4 focus:outline-none focus:border-burgundy focus:ring-1 focus:ring-burgundy/20 transition-all rounded-none shadow-sm"
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-[14px] w-full max-w-[650px] mx-auto mt-6">

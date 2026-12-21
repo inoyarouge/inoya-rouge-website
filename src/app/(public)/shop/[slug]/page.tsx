@@ -32,11 +32,15 @@ export async function generateStaticParams() {
 
 const getProductBySlug = cache(async (slug: string) => {
   const supabase = createPublicClient()
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('products')
     .select(PRODUCT_SELECT)
     .eq('slug', slug)
-    .single()
+    .eq('is_active', true)
+    .maybeSingle()
+  // A failed query is not a missing product: throwing keeps the last good cached page,
+  // where returning null would cache a 404 for a product that exists.
+  if (error) throw new Error(`Product query failed: ${error.message}`)
   return data
 })
 

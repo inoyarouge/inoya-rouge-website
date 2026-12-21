@@ -2,6 +2,7 @@ import Link from 'next/link'
 import Image from '@/components/public/BlurImage'
 import MobileNav from './MobileNav'
 import AnchorLink from './AnchorLink'
+import MarketSelector from './MarketSelector'
 
 const navLinks = [
   { href: '/', label: 'HOME' },
@@ -99,6 +100,7 @@ export default function Navbar() {
               )}
             </div>
           ))}
+          <MarketSelector variant="menu" />
         </nav>
 
         {/* Mobile Layout */}
@@ -112,7 +114,10 @@ export default function Navbar() {
               sizes="20px"
             />
           </Link>
-          <MobileNav navLinks={navLinks} />
+          <div className="flex items-center gap-2">
+            <MarketSelector variant="menu" />
+            <MobileNav navLinks={navLinks} />
+          </div>
         </div>
       </div>
     </header>

@@ -10,9 +10,31 @@ export { MARKETS, round2, formatMoney, formatMoneyCode, type Market } from './mo
 export const MARKET_CODES: readonly Market[] = ['in', 'us', 'eu', 'za', 'ae'] as const
 export const OVERSEAS_MARKETS: readonly OverseasMarket[] = ['us', 'eu', 'za', 'ae'] as const
 
+/** Shown whenever the visitor's country is unknown: dollars, never India's ₹. */
+export const DEFAULT_MARKET: Market = 'us'
+
 export const MARKET_COOKIE = 'ir_market'
+/** The country detected from the connection, never the one the shopper picked. */
 export const COUNTRY_COOKIE = 'ir_cc'
-export const MARKET_OVERRIDE_COOKIE = 'ir_market_override'
+export const MARKET_CHOICE_COOKIE = 'ir_market_choice'
+export const MARKET_COOKIE_MAX_AGE = 60 * 60 * 24 * 30 // 30 days
+
+// What the country selector offers. 'other' is every country without its own prices.
+export const MARKET_CHOICES = ['in', 'us', 'eu', 'za', 'ae', 'other'] as const
+export type MarketChoice = (typeof MARKET_CHOICES)[number]
+
+export function isMarketChoice(v: unknown): v is MarketChoice {
+  return typeof v === 'string' && (MARKET_CHOICES as readonly string[]).includes(v)
+}
+
+export function choiceToMarket(choice: MarketChoice): Market {
+  return choice === 'other' ? 'us' : choice
+}
+
+/** A real ISO country code; XX and ZZ are placeholders for "unknown". */
+export function isCountryCode(v: unknown): v is string {
+  return typeof v === 'string' && /^[A-Z]{2}$/.test(v) && v !== 'XX' && v !== 'ZZ'
+}
 
 // The 21 eurozone members (Bulgaria joined 1 Jan 2026) plus the microstates that use the euro.
 const EURO_COUNTRIES = new Set([
@@ -38,6 +60,25 @@ export function countryToMarket(cc: string): Market {
   if (c === 'AE') return 'ae'
   if (EURO_COUNTRIES.has(c)) return 'eu'
   return 'us'
+}
+
+/** The selector option a country belongs to. */
+export function countryToChoice(cc: string): MarketChoice {
+  const market = countryToMarket(cc)
+  return market === 'us' && cc !== 'US' ? 'other' : market
+}
+
+/**
+ * The country to preselect in the order form. "Europe" and "Other countries" are not one
+ * country, so they only keep the detected one if it belongs to them; '' means "ask".
+ */
+export function preselectCountry(choice: MarketChoice | null, detected: string | null): string {
+  if (choice === 'in') return 'IN'
+  if (choice === 'us') return 'US'
+  if (choice === 'za') return 'ZA'
+  if (choice === 'ae') return 'AE'
+  if (!detected) return ''
+  return !choice || countryToChoice(detected) === choice ? detected : ''
 }
 
 // --- Pricing -----------------------------------------------------------------
@@ -113,6 +154,14 @@ export function getMarketPricing(
     mrp: variant?.price_override ?? product.base_price,
     offers: getAvailableOffers(product, variant, market === 'in' ? promotions : [], now),
   }
+}
+
+/**
+ * Identifies "the same" offer in every market. Ids differ per market, but a product has at
+ * most one shade offer and one product offer in each, so those match by type.
+ */
+export function offerKey(offer: Offer): string {
+  return offer.source === 'promotion' ? offer.id : offer.source
 }
 
 /**

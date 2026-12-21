@@ -8,6 +8,7 @@ import {
   rejectTestimonial,
   deleteTestimonial,
   reorderTestimonials,
+  updateTestimonialDate,
 } from '@/app/admin/(protected)/testimonials/actions'
 import {
   DndContext,
@@ -31,6 +32,59 @@ import { Check, X, Loader2, Trash2, GripVertical } from 'lucide-react'
 
 type FilterStatus = 'all' | 'pending' | 'approved' | 'rejected'
 
+const toIndiaDate = (value: string | Date) =>
+  new Date(value).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+
+function DateReceivedCell({
+  testimonial,
+  onSaved,
+}: {
+  testimonial: Testimonial
+  onSaved: (id: string, createdAt: string) => void
+}) {
+  const saved = toIndiaDate(testimonial.created_at)
+  const [value, setValue] = useState(saved)
+  const [failed, setFailed] = useState(false)
+  const [isSaving, startSaving] = useTransition()
+  const today = toIndiaDate(new Date())
+
+  function handleSave() {
+    setFailed(false)
+    startSaving(async () => {
+      try {
+        onSaved(testimonial.id, await updateTestimonialDate(testimonial.id, value))
+      } catch {
+        setFailed(true)
+      }
+    })
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      <input
+        type="date"
+        aria-label={`Date received from ${testimonial.author_name}`}
+        value={value}
+        max={today}
+        disabled={isSaving}
+        onChange={(e) => { setValue(e.target.value); setFailed(false) }}
+        className="min-h-[44px] border border-gray-300 rounded-md px-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#720B0B]/50"
+      />
+      {value !== saved && (
+        <button
+          onClick={handleSave}
+          disabled={isSaving || !value || value > today}
+          className="min-h-[44px] flex items-center gap-1.5 px-3 text-xs font-medium bg-[#720B0B] text-white rounded-md disabled:opacity-50"
+        >
+          {isSaving && <Loader2 size={14} className="animate-spin" />}
+          Save
+        </button>
+      )}
+      {failed && <span role="alert" className="text-xs text-red-700">Could not save</span>}
+    </div>
+  )
+}
+
 function SortableTestimonialRow({
   testimonial,
   expandedId,
@@ -41,6 +95,7 @@ function SortableTestimonialRow({
   onApprove,
   onReject,
   onDelete,
+  onDateSaved,
   showHandle,
 }: {
   testimonial: Testimonial
@@ -52,6 +107,7 @@ function SortableTestimonialRow({
   onApprove: (id: string) => void
   onReject: (id: string) => void
   onDelete: (id: string) => void
+  onDateSaved: (id: string, createdAt: string) => void
   showHandle: boolean
 }) {
   const {
@@ -102,11 +158,8 @@ function SortableTestimonialRow({
       >
         <StatusBadge status={t.status} />
       </td>
-      <td
-        className="px-5 py-4 text-gray-500 cursor-pointer"
-        onClick={() => setExpandedId(expandedId === t.id ? null : t.id)}
-      >
-        {new Date(t.created_at).toLocaleDateString()}
+      <td className="px-5 py-4">
+        <DateReceivedCell testimonial={t} onSaved={onDateSaved} />
       </td>
       <td className="px-5 py-4">
         <div className="flex gap-2">
@@ -264,6 +317,10 @@ export default function TestimonialTable({
     })
   }
 
+  function handleDateSaved(id: string, created_at: string) {
+    setItems((prev) => prev.map((t) => (t.id === id ? { ...t, created_at } : t)))
+  }
+
   const activeTestimonial = activeId ? items.find((t) => t.id === activeId) : null
   const colCount = canDrag ? 6 : 5
 
@@ -327,7 +384,7 @@ export default function TestimonialTable({
                 <th className="px-5 py-4">Author</th>
                 <th className="px-5 py-4">Title</th>
                 <th className="px-5 py-4">Status</th>
-                <th className="px-5 py-4">Date</th>
+                <th className="px-5 py-4">Date received</th>
                 <th className="px-5 py-4">Actions</th>
               </tr>
             </thead>
@@ -352,6 +409,7 @@ export default function TestimonialTable({
                     onApprove={handleApprove}
                     onReject={handleReject}
                     onDelete={handleDelete}
+                    onDateSaved={handleDateSaved}
                     showHandle={canDrag}
                   />
                 ))}

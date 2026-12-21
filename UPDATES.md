@@ -1,3 +1,112 @@
+## 2026-12-21 — Order form: searchable "Deliver to" with popular countries first
+
+**Status:** DONE and tested locally (branch `feature/global-storefront`, not committed or deployed)
+
+User found the 245-country dropdown hard to get through. Asked for both: popular countries at the
+top, and a search box.
+- "Deliver to" becomes a button that opens a search box and a list: "Popular" first (India, USA,
+  UAE, UK, main euro countries, South Africa, Canada, Australia, Singapore), then all countries A–Z.
+  Typing filters by name, also UK, USA, UAE, America, Emirates, Holland.
+- Keyboard: arrows, Enter, Escape closes the list only (not the form). The form still opens with
+  focus on this field, and a button does not pop up the phone keyboard.
+- Phone prefix box hidden until a country is chosen (it showed a lone "+").
+- Files: new `src/components/public/CountryPicker.tsx`; `src/lib/countries.ts` (popular list,
+  search); `BuyNowModal.tsx`.
+- Tested in a browser at phone size: popular list, search (uk, usa, emir, ger, cote, holland, none),
+  Enter picks, Escape closes the list but not the form, Tab moves on and closes it, mouse wheel and click,
+  India switches to the Indian fields and ₹. Not tested yet: a real iPhone.
+- "+1" question: with no country known, the form starts on "Choose a country" with no prefix. It
+  starts on United States only when the shopper picked USA in the site selector (cookie `ir_market_choice`).
+- End-to-end on a production build (WhatsApp stubbed): phone, country unknown → errors, search Germany, € price,
+  +49, postcode required, offer applied, double click sends one order with EUR price and +49 number, site stays $,
+  reopen keeps Germany. Desktop, detected UAE → UAE + AED preselected, keyboard-only switch to India, wrong
+  pincode caught, ₹ order with the "visitor appears to be in UAE" check line. USA chosen in the site menu →
+  form starts on US +1; switching the menu to India → form starts on India.
+- Found, not fixed (also on main): the cookie notice (`z-[55]`) sits above the order form (`z-50`). On a
+  first visit on a phone it covers "Proceed to Order" until the shopper taps "Got it".
+
+---
+
+## 2026-12-20 — Storefront test results and fixes plan
+
+**Status:** All 10 fixes DONE and tested locally, not committed or deployed. Branch `feature/global-storefront`.
+
+Tested a production build in Chrome: prices, offers, totals, order messages, screen sizes and the admin
+lock work in every market. Problems and fixes: `storefront-fixes-plan.md`.
+- Order form (build with step 4 of the country selector): double click sends two orders, some valid
+  phone numbers refused, stuck if the phone rules fail to load, false "auto-filled", keyboard focus,
+  iPhone zoom on 14px fields.
+- Homepage title late on slow phones (4.2s; 0.9s with the fix in a temporary copy), unused sort code,
+  switched-off products reachable by link, missing products return 200 instead of 404.
+- Plan reviewed by a fresh Opus agent; its main findings were checked and added.
+- Part B done: homepage title animates in CSS (about 4.2s → 1.1s on a slow phone, also shows without
+  JavaScript); missing and switched-off products return 404; a database error no longer looks like a
+  missing product; unused sort code removed.
+- Files: `globals.css`, `(public)/page.tsx`, `HomePageAnimator.tsx`, `ShopClient.tsx`, `shop/[slug]/page.tsx`.
+  Shop and category pages moved to `shop/(listing)/` (same URLs). Deleted `(public)/loading.tsx` and
+  `shop/[slug]/loading.tsx`: do not add a `loading.tsx` above the product page, or its 404 turns back into 200.
+- Verified on a production build: page checks, every price, offer and order message, simulated outage.
+- Part A done with the country selector: one order per click, phone numbers checked by dial code, orders still
+  possible if the phone rules fail to load, honest auto-detect message, keyboard focus, 16px fields on phones.
+- Next: check the 404s once on a Vercel preview, and the forms on a real iPhone.
+
+---
+
+## 2026-12-20 — Country selector + delivery country sets the price
+
+**Status:** BUILT and tested locally, not committed or deployed (branch `feature/global-storefront`). Built together
+with part A of `storefront-fixes-plan.md` (order form fixes).
+
+Full plan, decisions, tests and open client questions: `country-selector-plan.md`. Read it first.
+- Shoppers can change the country the site guessed: top menu, phone top bar, under the product price.
+- The order form asks every shopper for the delivery country, which sets the final price.
+- User decision: when the country is unknown, show US dollars, never India ₹.
+- User decision: if the delivery country has an offer that isn't applied, the form shows it with Apply.
+- Plan reviewed and corrected the same day (country preselect, 7-day Safari cookie limit, offers lost
+  on a country change, WhatsApp "Market" line). All steps go live together, not in parts.
+- New: `MarketSelector.tsx`, `src/lib/countries.ts` (delivery countries, dial codes, no-postcode list),
+  `src/lib/india.ts` (states and pincodes), `src/lib/useDialogFocus.ts` (keyboard focus in popups).
+- Changed: `middleware.ts`, `markets.ts`, `marketBoot.ts`, `useMarket.ts`, `globals.css`, `Navbar.tsx`,
+  `ShadeSelector.tsx`, `BuyNowModal.tsx`, `PromotionBanner.tsx` (India only), `TeamSection.tsx`,
+  `TestimonialForm.tsx`, `CommunityStoryForm.tsx`, `PrivacyPolicyContent.tsx`, `CookieNotice.tsx`.
+- Cookies: `ir_cc` = detected country, `ir_market_choice` = what the shopper picked, `ir_market` = prices shown.
+  `?market=xx` on previews now sets the choice; `ir_market_override` is gone.
+- The WhatsApp message no longer has a "Market" line. It always names the delivery country, and warns when
+  the visitor seems to be somewhere else.
+- To stop delivering to a country, remove it from the list in `src/lib/countries.ts`.
+- Tested: 82 browser checks and 59 offline checks on a production build. Not tested: real detection on Vercel, Safari/iPhone.
+- Next: preview deployment, then the client's answers (rules, delivery countries, cookie wording) before it goes live.
+
+---
+
+## 2026-12-20 — Admin: editable "date received" on testimonials
+
+**Status:** DONE (code; branch `feature/global-storefront`, not committed or deployed)
+
+Reviews added in one go all show the day they were entered. Admins can now set the date each
+customer actually sent their review. No migration: it updates `created_at`, which the Community
+page already shows and sorts by. Future dates are refused. No live testimonial dates were changed.
+- `src/components/admin/TestimonialTable.tsx`, `src/app/admin/(protected)/testimonials/actions.ts`
+
+---
+
+## 2026-12-20 — India offers on all three products
+
+**Status:** DONE (live database; no code change). Checked: every shade gives the exact ₹ price, overseas
+prices unchanged, and the shop and product pages on inoya.in show the new prices. The homepage was
+still on its hourly cache at the time.
+
+User gave the ₹ offer prices. Saved as flat product discounts (MRP − offer price, no dates), like the
+overseas ones, because a whole percent misses the exact prices (15% of ₹999 gives ₹849.15).
+- Velvet Lumière Crème Matte: ₹999 → ₹850 (₹149 off, reads 15%)
+- Zyra Aura Matte Lipglow: ₹950 → ₹800 (₹150 off, reads 16%)
+- Nuage Tint: ₹649 → ₹579 (₹70 off, reads 11%)
+- The database is shared, so this also shows on inoya.in (main), where offers are applied
+  automatically. On the storefront branch the shopper taps Apply.
+- To undo: untick the discount on each product in admin (the `discounts` table was empty before).
+
+---
+
 ## 2026-12-19 — International delivery time on the Shipping & Delivery page
 
 **Status:** DONE (code; branch `feature/global-storefront`, on the Vercel preview, not on main)

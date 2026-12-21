@@ -1,8 +1,9 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useRef, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import SmoothWavyCanvas from "@/components/SmoothWavyCanvas"
+import { useDialogFocus } from "@/lib/useDialogFocus"
 
 const team = [
   {
@@ -32,19 +33,8 @@ export default function TeamSection() {
   const [isHoveringCard, setIsHoveringCard] = useState(false)
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
 
-  useEffect(() => {
-    if (selectedIndex === null) return
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelectedIndex(null)
-    }
-    window.addEventListener("keydown", handler)
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = "hidden"
-    return () => {
-      window.removeEventListener("keydown", handler)
-      document.body.style.overflow = prevOverflow
-    }
-  }, [selectedIndex])
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const restoreFocus = useDialogFocus(dialogRef, selectedIndex !== null, () => setSelectedIndex(null))
 
   const selectedMember = selectedIndex !== null ? team[selectedIndex] : null
 
@@ -114,7 +104,18 @@ export default function TeamSection() {
 
                 <div className="ml-6 flex flex-col">
                   <h3 className="font-display text-burgundy text-xl md:text-2xl font-semibold group-hover:translate-x-1 transition-transform duration-500 ease-out">
-                    {member.name}
+                    {/* Keyboard access. The click bubbles up to the card, which opens the popup. */}
+                    {isClickable ? (
+                      <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        className="text-left outline-none focus-visible:ring-2 focus-visible:ring-burgundy focus-visible:ring-offset-4"
+                      >
+                        {member.name}
+                      </button>
+                    ) : (
+                      member.name
+                    )}
                   </h3>
                   <p className="font-sans text-burgundy/70 text-sm md:text-base mt-1 group-hover:translate-x-1 transition-transform duration-500 ease-out delay-75">
                     {member.role}
@@ -147,7 +148,7 @@ export default function TeamSection() {
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
+      <AnimatePresence onExitComplete={restoreFocus}>
         {selectedMember && (
           <motion.div
             className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
@@ -159,6 +160,7 @@ export default function TeamSection() {
             role="presentation"
           >
             <motion.div
+              ref={dialogRef}
               role="dialog"
               aria-modal="true"
               aria-labelledby="team-member-name"
@@ -173,7 +175,7 @@ export default function TeamSection() {
                 type="button"
                 onClick={() => setSelectedIndex(null)}
                 aria-label="Close"
-                className="absolute top-4 right-4 text-burgundy/60 hover:text-burgundy text-2xl leading-none w-8 h-8 flex items-center justify-center"
+                className="absolute top-2 right-2 text-burgundy/60 hover:text-burgundy text-2xl leading-none w-11 h-11 flex items-center justify-center"
               >
                 ×
               </button>

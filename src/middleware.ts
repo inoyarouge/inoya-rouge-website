@@ -2,14 +2,14 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import {
   COUNTRY_COOKIE,
+  MARKET_CHOICE_COOKIE,
   MARKET_COOKIE,
-  MARKET_OVERRIDE_COOKIE,
+  MARKET_COOKIE_MAX_AGE,
+  choiceToMarket,
   countryToMarket,
-  isMarket,
-  type Market,
+  isCountryCode,
+  isMarketChoice,
 } from '@/lib/markets'
-
-const COOKIE_MAX_AGE = 60 * 60 * 24 * 30 // 30 days
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
@@ -20,43 +20,48 @@ export async function middleware(request: NextRequest) {
 }
 
 /**
- * Public pages: work out the visitor's market from Vercel's geo header and store it in a
- * cookie that the inline head script reads before first paint (src/app/layout.tsx). No DB
- * call and no per-country rendering, so pages stay CDN-cached.
+ * Public pages: work out the visitor's market (their own choice, then the country Vercel
+ * detects) and store it in a cookie that the inline head script reads before first paint
+ * (src/app/layout.tsx). No DB call and no per-country rendering, so pages stay CDN-cached.
+ * Country unknown: no market cookie, and the page shows US dollars.
  */
 function setMarketCookies(request: NextRequest) {
   const response = NextResponse.next()
   const secure = request.nextUrl.protocol === 'https:'
-  const cookieOpts = { path: '/', sameSite: 'lax' as const, secure, maxAge: COOKIE_MAX_AGE }
+  const cookieOpts = { path: '/', sameSite: 'lax' as const, secure, maxAge: MARKET_COOKIE_MAX_AGE }
+  const cookie = (name: string) => request.cookies.get(name)?.value
 
-  // QA only: ?market=xx pins a market on dev/preview builds (?market=clear removes it).
-  // Never honoured in production, where shoppers get no currency switcher.
-  let override: Market | null = null
+  const saved = cookie(MARKET_CHOICE_COOKIE)
+  let choice = isMarketChoice(saved) ? saved : null
+  // Safari drops cookies written by page scripts after 7 days, so send the choice again from
+  // here. Full page loads only: a late reply to an in-site navigation could undo a choice
+  // made while it was loading.
+  let sendChoice = choice !== null && request.headers.get('sec-fetch-dest') === 'document'
+
+  // QA only: ?market=xx makes the choice on dev/preview builds (?market=clear forgets it).
   if (process.env.VERCEL_ENV !== 'production') {
     const q = request.nextUrl.searchParams.get('market')
     if (q === 'clear') {
-      response.cookies.delete(MARKET_OVERRIDE_COOKIE)
-    } else if (isMarket(q)) {
-      override = q
-      response.cookies.set(MARKET_OVERRIDE_COOKIE, q, cookieOpts)
-    } else {
-      const saved = request.cookies.get(MARKET_OVERRIDE_COOKIE)?.value
-      if (isMarket(saved)) override = saved
+      choice = null
+      sendChoice = false
+      response.cookies.delete(MARKET_CHOICE_COOKIE)
+    } else if (isMarketChoice(q)) {
+      choice = q
+      sendChoice = true
     }
   }
+  if (choice && sendChoice) response.cookies.set(MARKET_CHOICE_COOKIE, choice, cookieOpts)
 
-  const country = request.headers.get('x-vercel-ip-country')
-  const market = override ?? (country ? countryToMarket(country) : null)
-  // No geo header (local dev) and no override: set nothing; the page defaults to India.
-  if (!market) return response
+  // A visit that can't be located keeps the last country detected.
+  const detected = request.headers.get('x-vercel-ip-country')?.toUpperCase()
+  const last = cookie(COUNTRY_COOKIE)
+  const country = isCountryCode(detected) ? detected : isCountryCode(last) ? last : null
+  if (country && country !== last) response.cookies.set(COUNTRY_COOKIE, country, cookieOpts)
 
-  if (request.cookies.get(MARKET_COOKIE)?.value !== market) {
-    response.cookies.set(MARKET_COOKIE, market, cookieOpts)
-  }
-  const cc = country?.toUpperCase()
-  if (cc && /^[A-Z]{2}$/.test(cc) && request.cookies.get(COUNTRY_COOKIE)?.value !== cc) {
-    response.cookies.set(COUNTRY_COOKIE, cc, cookieOpts)
-  }
+  const market = choice ? choiceToMarket(choice) : country ? countryToMarket(country) : null
+  const current = cookie(MARKET_COOKIE)
+  if (market && market !== current) response.cookies.set(MARKET_COOKIE, market, cookieOpts)
+  else if (!market && current) response.cookies.delete(MARKET_COOKIE)
   return response
 }
 

@@ -190,27 +190,37 @@
   }
 }
 
-/* Hero entrance: the initial hidden state lives in CSS so it applies BEFORE first paint.
-   Previously HomePageAnimator used gsap.from({opacity:0}), which let the hero paint fully
-   visible and then snapped it invisible on hydration — a visible flash. GSAP now animates
-   TO visible instead. Only .hero-text-anim gets this; the scroll-triggered classes stay on
-   gsap.from so they can never be left permanently invisible if JS fails below the fold. */
+/* Hero entrance, in CSS so it starts on the first paint and needs no JavaScript. The title
+   only slides: it must never start transparent, because it is the largest element on phones
+   and hiding it delays the page's LCP. --hero-step staggers the rest. */
 .hero-text-anim {
-  opacity: 0;
+  animation: heroRise 1.2s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--hero-step, 0) * 0.15s) both;
+}
+
+h1.hero-text-anim {
+  animation-name: heroSlide;
+}
+
+@keyframes heroRise {
+  from { opacity: 0; transform: translateY(40px); }
+}
+
+@keyframes heroSlide {
+  from { transform: translateY(40px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-text-anim {
-    opacity: 1;
+    animation: none;
   }
 }
 
 /* --- Global Storefront: per-market prices ---------------------------------------------
    Every price is rendered once per market as [data-mp="xx"]; the head boot script sets
-   <html data-market> from the geo cookie before first paint, and these rules hide every
+   <html data-market> from the market cookie before first paint, and these rules hide every
    other market's span. Hiding (not forcing a display value) keeps each element's own
-   display. Without the attribute (no JS) India's price shows. */
-html:not([data-market]) [data-mp]:not([data-mp="in"]),
+   display. Without the attribute (no JS) the US dollar price shows. */
+html:not([data-market]) [data-mp]:not([data-mp="us"]),
 html[data-market="in"] [data-mp]:not([data-mp="in"]),
 html[data-market="us"] [data-mp]:not([data-mp="us"]),
 html[data-market="eu"] [data-mp]:not([data-mp="eu"]),

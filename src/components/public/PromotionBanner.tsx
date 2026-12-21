@@ -73,8 +73,9 @@ export default function PromotionBanner({ promotion }: { promotion: Promotion })
     setDismissed(true)
   }
 
+  // data-mp: promotions are India only, so other markets never see the banner.
   return (
-    <div className="relative z-40 text-white min-h-[36px] flex items-center py-2 transition-all duration-300 overflow-hidden bg-burgundy">
+    <div data-mp="in" className="relative z-40 text-white min-h-[36px] flex items-center py-2 transition-all duration-300 overflow-hidden bg-burgundy">
       <div className="absolute inset-0 w-full h-full pointer-events-none">
         <SmoothWavyCanvas
           backgroundColor="#7a0000"

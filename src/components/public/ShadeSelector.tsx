@@ -3,15 +3,18 @@
 import { useState, useMemo, useEffect, useRef, useId } from 'react'
 import Image from '@/components/public/BlurImage'
 import type { Product, ProductVariant, Promotion, Offer } from '@/lib/types'
-import { formatMoney, getMarketPricing, priceWithOffers, withMarketMrp } from '@/lib/markets'
+import { DEFAULT_MARKET, formatMoney, getMarketPricing, offerKey, priceWithOffers, withMarketMrp } from '@/lib/markets'
 import { bestOfferAmount } from '@/lib/pricing'
 import { useMarket } from '@/lib/useMarket'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import BuyNowModal from './BuyNowModal'
+import MarketSelector from './MarketSelector'
 import OffersPanel from './OffersPanel'
 import OfferPrice from './OfferPrice'
 import ProductAccordion from './ProductAccordion'
 import { Check, ChevronDown, Tag } from 'lucide-react'
+
+const NO_PROMOTIONS: Promotion[] = []
 
 interface ShadeSelectorProps {
   variants: ProductVariant[]
@@ -19,7 +22,7 @@ interface ShadeSelectorProps {
   promotions?: Promotion[]
 }
 
-export default function ShadeSelector({ variants, product, promotions = [] }: ShadeSelectorProps) {
+export default function ShadeSelector({ variants, product, promotions = NO_PROMOTIONS }: ShadeSelectorProps) {
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
   const [quantity, setQuantity] = useState(1)
@@ -28,8 +31,9 @@ export default function ShadeSelector({ variants, product, promotions = [] }: Sh
   const [isDescExpanded, setIsDescExpanded] = useState(false)
   const [descOverflows, setDescOverflows] = useState(false)
   const descRef = useRef<HTMLParagraphElement>(null)
-  // Offers are opt-in: nothing is applied until the shopper taps Apply.
-  const [appliedOfferIds, setAppliedOfferIds] = useState<string[]>([])
+  // Offers are opt-in: nothing is applied until the shopper taps Apply. Stored by offerKey,
+  // not id, so an applied offer carries over when the country changes.
+  const [appliedOfferKeys, setAppliedOfferKeys] = useState<string[]>([])
   const market = useMarket()
   const reduceMotion = useReducedMotion()
   const offersPanelId = useId()
@@ -74,37 +78,39 @@ export default function ShadeSelector({ variants, product, promotions = [] }: Sh
   )
   const offers: Offer[] = useMemo(() => pricing?.offers ?? [], [pricing])
 
-  // When the shade or market changes, drop applied offers that no longer exist (e.g. a
-  // shade-only discount). Nothing is ever applied automatically.
-  useEffect(() => {
-    setAppliedOfferIds((prev) => {
-      const valid = prev.filter((id) => offers.some((o) => o.id === id))
-      return valid.length === prev.length ? prev : valid
-    })
-  }, [offers])
-
   const appliedOffers = useMemo(
-    () => offers.filter((o) => appliedOfferIds.includes(o.id)),
-    [offers, appliedOfferIds],
+    () => offers.filter((o) => appliedOfferKeys.includes(offerKey(o))),
+    [offers, appliedOfferKeys],
   )
 
-  const toggleOffer = (id: string) =>
-    setAppliedOfferIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+  const toggleOffer = (id: string) => {
+    const offer = offers.find((o) => o.id === id)
+    if (!offer) return
+    const key = offerKey(offer)
+    setAppliedOfferKeys((prev) =>
+      prev.includes(key) ? prev.filter((x) => x !== key) : [...prev, key],
     )
+  }
 
-  const indiaMrp = selectedVariant?.price_override ?? product.base_price
-  const priceMarket = pricing?.priceMarket ?? 'in'
-  const priceInfo = priceWithOffers(pricing?.mrp ?? indiaMrp, appliedOffers)
+  const selectShade = (index: number) => {
+    if (index === selectedIndex) return
+    setSelectedIndex(index)
+    // A shade's own offer belongs to that shade; the next one's has to be applied again.
+    setAppliedOfferKeys((prev) => prev.filter((key) => key !== 'variant'))
+  }
+
+  // US dollars until the market is known (after hydration). Never visible: the price itself
+  // comes from the per-market spans until then, and the accordion starts closed.
+  const { mrp: displayMrp, priceMarket } = useMemo(
+    () => pricing ?? getMarketPricing(product, selectedVariant, DEFAULT_MARKET),
+    [pricing, product, selectedVariant],
+  )
+  const priceInfo = priceWithOffers(displayMrp, appliedOffers)
   const bestAmount = bestOfferAmount(offers, priceInfo.original, (n) => formatMoney(n, priceMarket))
-  const appliedOfferLabel =
-    appliedOffers.length > 0 ? appliedOffers.map((o) => o.label).join(' + ') : null
 
   // Accordion content resolves per shade with product fallback. Empty sections are
   // filtered out. The typed MRP line in "Something Extra" is swapped for the MRP actually
-  // shown (India's until the market is known after hydration; the accordion starts
-  // closed, so the swap is never visible).
-  const displayMrp = pricing?.mrp ?? indiaMrp
+  // shown.
   const accordionItems = useMemo(() => {
     const extra = selectedVariant?.additional_info || product.additional_info
     return [
@@ -228,6 +234,7 @@ export default function ShadeSelector({ variants, product, promotions = [] }: Sh
               priceMarket={priceMarket}
               priceInfo={priceInfo}
             />
+            <MarketSelector variant="line" />
 
             <hr className="border-gray-200 mb-8" />
 
@@ -242,7 +249,7 @@ export default function ShadeSelector({ variants, product, promotions = [] }: Sh
                   {variants.map((v, i) => (
                     <button
                       key={v.id}
-                      onClick={() => setSelectedIndex(i)}
+                      onClick={() => selectShade(i)}
                       aria-label={v.shade_name}
                       className={`w-9 h-9 md:w-[38px] md:h-[38px] rounded-full flex-shrink-0 relative transition-all ${i === selectedIndex
                         ? 'ring-1 ring-offset-4 ring-gray-600 scale-105'
@@ -342,7 +349,7 @@ export default function ShadeSelector({ variants, product, promotions = [] }: Sh
                   >
                     <OffersPanel
                       offers={offers}
-                      appliedOfferIds={appliedOfferIds}
+                      appliedOfferIds={appliedOffers.map((o) => o.id)}
                       onToggle={toggleOffer}
                       mrp={priceInfo.original}
                       savings={priceInfo.original - priceInfo.final}
@@ -382,10 +389,9 @@ export default function ShadeSelector({ variants, product, promotions = [] }: Sh
         product={product}
         selectedVariant={selectedVariant}
         quantity={quantity}
-        priceInfo={priceInfo}
-        appliedOfferLabel={appliedOfferLabel}
-        market={market ?? 'in'}
-        priceMarket={priceMarket}
+        promotions={promotions}
+        appliedOfferKeys={appliedOffers.map(offerKey)}
+        market={market ?? DEFAULT_MARKET}
       />
     </div>
   )

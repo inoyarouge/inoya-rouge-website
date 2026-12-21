@@ -52,7 +52,7 @@ export default function CookieNotice() {
           </div>
 
           <p className="font-sans text-[13px] text-charcoal/70 leading-relaxed mb-5">
-            We use only essential cookies to keep the site working. No tracking. No ads.{' '}
+            We use only essential cookies, to keep the site working and to show prices for your country. No tracking. No ads.{' '}
             <Link
               href="/privacy-policy"
               className="text-brand-rose hover:underline underline-offset-2 transition-all"

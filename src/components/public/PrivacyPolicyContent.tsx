@@ -22,6 +22,8 @@ const sections = [
                 </ul>
                 <p>This information is typically provided when you create an account, subscribe to newsletters or promotional communications, place an order, contact our customer service team, or participate in promotions or surveys.</p>
                 <p>We may also automatically collect technical information about your device and browsing activity, including your IP address, browser type, device type, operating system, and pages visited on the Website.</p>
+                <p>We use your IP address to estimate which country you are visiting from, so that we can show prices for that country. You can change the country at any time from the menu at the top of the Website. If you place an order, the estimated country may be included in your WhatsApp order message when it differs from the delivery country, to help us confirm the address.</p>
+                <p>If you choose “Auto-detect my address” in the order form and allow it, your browser shares your device’s location coordinates with OpenStreetMap, which returns the matching address. This is optional, and it is not used unless you choose it.</p>
             </div>
         )
     },
@@ -33,9 +35,10 @@ const sections = [
         body: (
             <div className="space-y-4">
                 <p>We use a small number of strictly necessary cookies provided by our authentication and hosting platform (Supabase) to keep the site functioning and to secure admin sessions. These cookies do not track your activity across other websites and are not used for advertising.</p>
+                <p>We also use three cookies to show you the right prices, each kept for up to 30 days: your estimated country (ir_cc), the prices to show (ir_market), and the country you picked yourself, if any (ir_market_choice).</p>
                 <p>We do not use analytics, advertising, or third-party tracking cookies on this Website. We do not share visitor data with third parties for marketing purposes.</p>
                 <p>You may also notice a one-time notice at the bottom of the page on your first visit, and a temporary flag if you dismiss our promotional banner — these are stored in your browser only and clear when you close your tab or clear your browser data.</p>
-                <p>You may adjust your browser settings to refuse cookies. Doing so will not affect your ability to browse our products, but the admin login area will not function without them.</p>
+                <p>You may adjust your browser settings to refuse cookies. You can still browse and order without them, but prices will be shown in US dollars, the country you pick will not be remembered, and the admin login area will not function.</p>
             </div>
         )
     },

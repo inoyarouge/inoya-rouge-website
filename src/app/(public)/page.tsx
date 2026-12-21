@@ -156,7 +156,7 @@ export default function HomePage() {
               <span className="hidden md:inline"> Rouge</span>
             </h1>
 
-            <div className="hero-text-anim flex md:hidden items-center justify-center gap-3 mt-5 w-full max-w-[120px]">
+            <div className="hero-text-anim [--hero-step:1] flex md:hidden items-center justify-center gap-3 mt-5 w-full max-w-[120px]">
               <div className="h-[1px] flex-1 bg-[#A28263]/50"></div>
               <svg width="18" height="13" viewBox="0 0 24 18" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-[#A28263]">
                 <path d="M12 18C12 18 10 14 7 12C3.5 9.5 0 10 0 10C0 10 4 7 9 9C10.5 9.6 12 11 12 11C12 11 13.5 9.6 15 9C20 7 24 10 24 10C24 10 20.5 9.5 17 12C14 14 12 18 12 18Z" fill="currentColor" />
@@ -167,7 +167,7 @@ export default function HomePage() {
             </div>
 
             <div className="flex flex-col items-center md:items-start w-max md:w-auto mx-auto md:mx-0">
-              <div className="hero-text-anim mt-9 w-full">
+              <div className="hero-text-anim [--hero-step:2] mt-9 w-full">
                 <p className="font-sans font-normal text-[clamp(1.625rem,5.2vw,2.85rem)] md:text-[clamp(1.5rem,2.8vw,2.85rem)] text-[#211a17] text-center md:text-left leading-[1.2] md:leading-[1.1] tracking-tight">
                   Inspired by nature,<br />
                   defined by{' '}
@@ -175,7 +175,7 @@ export default function HomePage() {
                 </p>
               </div>
 
-              <div className="hero-text-anim hidden md:flex mt-8 justify-start w-full">
+              <div className="hero-text-anim [--hero-step:3] hidden md:flex mt-8 justify-start w-full">
                 <Link
                   href="/shop"
                   className="group/btn relative overflow-hidden w-auto inline-flex items-center justify-center bg-burgundy rounded-none text-white font-sans text-[14px] font-medium uppercase px-14 py-[16px]"
@@ -193,7 +193,7 @@ export default function HomePage() {
           </div>
 
           {/* Mobile: EXPLORE pinned to bottom of hero */}
-          <div className="hero-text-anim flex md:hidden justify-center w-full mt-4">
+          <div className="hero-text-anim [--hero-step:3] flex md:hidden justify-center w-full mt-4">
             <Link
               href="/shop"
               className="group/btn relative overflow-hidden w-[75%] inline-flex items-center justify-center bg-burgundy rounded-none text-white font-sans text-[15px] font-medium uppercase px-8 py-[16px] shadow-[0_8px_30px_rgba(114,11,11,0.6)] transition-all duration-500 active:scale-[0.98]"

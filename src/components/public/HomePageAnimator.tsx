@@ -13,28 +13,7 @@ export default function HomePageAnimator() {
   useGSAP(() => {
     // Basic context for cleanup handles itself with useGSAP
     
-    // 1. Hero text fade up.
-    // Animates TO visible: .hero-text-anim starts at opacity:0 in globals.css so the hero
-    // never paints visible and then snaps out. gsap.from would reintroduce that flash.
-    const mm = gsap.matchMedia()
-
-    mm.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.set('.hero-text-anim', { y: 40 })
-      gsap.to('.hero-text-anim', {
-        y: 0,
-        opacity: 1,
-        duration: 1.2,
-        stagger: 0.15,
-        ease: 'power3.out',
-        delay: 0.2, // slight delay for initial load
-      })
-    })
-
-    mm.add('(prefers-reduced-motion: reduce)', () => {
-      gsap.set('.hero-text-anim', { opacity: 1, y: 0 })
-    })
-
-    // Hero image slow dynamic zoom out
+    // 1. Hero image slow dynamic zoom out
     gsap.from('.hero-image-zoom-anim', {
       scale: 1.15,
       duration: 2,
@@ -98,7 +77,6 @@ export default function HomePageAnimator() {
 
     return () => {
       cancelAnimationFrame(raf)
-      mm.revert()
     }
   })
 

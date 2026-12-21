@@ -71,7 +71,7 @@ export default function TestimonialForm() {
           name="name"
           required
           maxLength={100}
-          className="w-full border border-gray-300 rounded px-3 py-2 min-h-[44px] text-sm focus:outline-none focus:ring-2 focus:ring-brand-rose/30 focus:border-brand-rose"
+          className="w-full border border-gray-300 rounded px-3 py-2 min-h-[44px] text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-brand-rose/30 focus:border-brand-rose"
         />
       </div>
 
@@ -83,7 +83,7 @@ export default function TestimonialForm() {
           type="email"
           id="email"
           name="email"
-          className="w-full border border-gray-300 rounded px-3 py-2 min-h-[44px] text-sm focus:outline-none focus:ring-2 focus:ring-brand-rose/30 focus:border-brand-rose"
+          className="w-full border border-gray-300 rounded px-3 py-2 min-h-[44px] text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-brand-rose/30 focus:border-brand-rose"
         />
       </div>
 
@@ -98,7 +98,7 @@ export default function TestimonialForm() {
           required
           maxLength={150}
           placeholder="e.g. My favourite lipstick ever"
-          className="w-full border border-gray-300 rounded px-3 py-2 min-h-[44px] text-sm focus:outline-none focus:ring-2 focus:ring-brand-rose/30 focus:border-brand-rose"
+          className="w-full border border-gray-300 rounded px-3 py-2 min-h-[44px] text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-brand-rose/30 focus:border-brand-rose"
         />
       </div>
 
@@ -113,7 +113,7 @@ export default function TestimonialForm() {
           maxLength={2000}
           rows={5}
           onChange={(e) => setStoryLength(e.target.value.length)}
-          className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-rose/30 focus:border-brand-rose"
+          className="w-full border border-gray-300 rounded px-3 py-2 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-brand-rose/30 focus:border-brand-rose"
         />
         <p className="text-xs text-gray-400 mt-1 text-right">{storyLength} / 2000</p>
       </div>
