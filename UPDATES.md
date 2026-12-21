@@ -1,3 +1,43 @@
+## 2026-12-21 — Homepage hero: loads fast, no blur
+
+**Status:** DONE and tested locally (branch `feature/global-storefront`, not committed)
+
+User: the hero shows a blurry placeholder and the photo arrives slowly. Measured on inoya.in:
+- Phones download both heroes (the desktop one is preloaded on every device), so they compete.
+- Each hero goes through Vercel's image optimizer: 0.7–1.1 s before the first byte when a size is
+  not cached yet. The blurred preview fills that wait.
+- Desktop zoom runs in GSAP, so it starts only after the script loads: the photo jumps to 115%.
+Fix:
+- `scripts/build-hero.mjs` makes AVIF + WebP sizes of both heroes ahead of time into
+  `public/images/hero/opt/` (file names carry a content hash, so they can be cached for a year),
+  plus `src/lib/hero-images.json`. Rerun it when a hero photo changes.
+- New `HeroImage.tsx`: one `<picture>` with a desktop and a phone source, so each device downloads
+  one file, straight from the CDN, with high priority. No blur; the photo's own colour shows for
+  the moment before it arrives.
+- Tried and dropped: `<link rel=preload>` per screen size. Not reliable: phones could still fetch the
+  desktop photo. The `<picture>` is near the top of the HTML, so it is found at once anyway.
+- Zoom moved from GSAP to CSS (starts with the page; off with reduced motion).
+- Files: `scripts/build-hero.mjs`, `public/images/hero/opt/*`, `src/lib/hero-images.json`,
+  `src/components/public/HeroImage.tsx`, `(public)/page.tsx`, `HomePageAnimator.tsx`,
+  `src/styles/globals.css`, `next.config.js` (cache header for the hashed files).
+- Tested (Playwright, Pixel 7 and 1440px desktop, fast and slow 4G): each device downloads one
+  hero file; on slow 4G the phone photo is in at 1.2 s, desktop 0.8 s (local server). Screenshots
+  match inoya.in on phone and desktop. inoya.in today: both photos on every device, about 2–4 s.
+  Still to compare on the Vercel preview.
+
+---
+
+## 2026-12-21 — Storefront work on the Vercel preview
+
+**Status:** DONE. Commit `8368bba` pushed to `feature/global-storefront`; preview built:
+https://website-git-feature-global-storefront-inoya-rouges-projects.vercel.app (Vercel login needed).
+- Checked on the preview: a product returns 200, a missing product 404, and Vercel's country detection
+  sets `ir_cc=IN` / `ir_market=in` for an Indian connection.
+- Still to check: a switched-off product by link (none is switched off now), and a real iPhone.
+- Not on main (waits for the client's payment).
+
+---
+
 ## 2026-12-21 — Order form: searchable "Deliver to" with popular countries first
 
 **Status:** DONE and tested locally (branch `feature/global-storefront`, not committed or deployed)

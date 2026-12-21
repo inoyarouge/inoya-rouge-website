@@ -64,7 +64,15 @@ const nextConfig = {
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
   },
   async headers() {
-    return [{ source: '/(.*)', headers: securityHeaders }]
+    return [
+      { source: '/(.*)', headers: securityHeaders },
+      // Hero files carry a content hash in their name (scripts/build-hero.mjs): a changed
+      // photo gets a new URL, so browsers can keep these for a year.
+      {
+        source: '/images/hero/opt/:file*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+    ]
   }
 }
 

@@ -209,8 +209,21 @@ h1.hero-text-anim {
   from { transform: translateY(40px); }
 }
 
+/* Desktop hero photo: a slow zoom out, from the first paint (it was GSAP, which started only
+   once the script loaded and made the photo jump). Phones keep a still photo, as before. */
+@media (min-width: 768px) {
+  .hero-image-zoom {
+    animation: heroZoom 2s cubic-bezier(0.33, 1, 0.68, 1) both;
+  }
+}
+
+@keyframes heroZoom {
+  from { transform: scale(1.15); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .hero-text-anim {
+  .hero-text-anim,
+  .hero-image-zoom {
     animation: none;
   }
 }

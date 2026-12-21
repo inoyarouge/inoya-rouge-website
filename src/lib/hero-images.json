@@ -1,0 +1,80 @@
+{
+  "desktop": {
+    "width": 1804,
+    "height": 872,
+    "color": "rgb(248, 200, 168)",
+    "avif": [
+      {
+        "w": 1080,
+        "url": "/images/hero/opt/desktop-1080.f849b170.avif",
+        "kb": 33
+      },
+      {
+        "w": 1440,
+        "url": "/images/hero/opt/desktop-1440.3064cec0.avif",
+        "kb": 51
+      },
+      {
+        "w": 1804,
+        "url": "/images/hero/opt/desktop-1804.dd25e14b.avif",
+        "kb": 74
+      }
+    ],
+    "webp": [
+      {
+        "w": 1080,
+        "url": "/images/hero/opt/desktop-1080.3eefe0ff.webp",
+        "kb": 41
+      },
+      {
+        "w": 1440,
+        "url": "/images/hero/opt/desktop-1440.3a8bfad2.webp",
+        "kb": 61
+      },
+      {
+        "w": 1804,
+        "url": "/images/hero/opt/desktop-1804.bdc53afc.webp",
+        "kb": 84
+      }
+    ]
+  },
+  "mobile": {
+    "width": 835,
+    "height": 1884,
+    "color": "rgb(248, 216, 200)",
+    "avif": [
+      {
+        "w": 480,
+        "url": "/images/hero/opt/mobile-480.1788f009.avif",
+        "kb": 29
+      },
+      {
+        "w": 640,
+        "url": "/images/hero/opt/mobile-640.57195d09.avif",
+        "kb": 44
+      },
+      {
+        "w": 835,
+        "url": "/images/hero/opt/mobile-835.310825fa.avif",
+        "kb": 64
+      }
+    ],
+    "webp": [
+      {
+        "w": 480,
+        "url": "/images/hero/opt/mobile-480.a748bbc6.webp",
+        "kb": 41
+      },
+      {
+        "w": 640,
+        "url": "/images/hero/opt/mobile-640.8c75f5df.webp",
+        "kb": 60
+      },
+      {
+        "w": 835,
+        "url": "/images/hero/opt/mobile-835.5a422cb1.webp",
+        "kb": 82
+      }
+    ]
+  }
+}

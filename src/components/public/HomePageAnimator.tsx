@@ -13,13 +13,7 @@ export default function HomePageAnimator() {
   useGSAP(() => {
     // Basic context for cleanup handles itself with useGSAP
     
-    // 1. Hero image slow dynamic zoom out
-    gsap.from('.hero-image-zoom-anim', {
-      scale: 1.15,
-      duration: 2,
-      ease: 'power2.out',
-      transformOrigin: 'center center',
-    })
+    // The hero photo's zoom is CSS (.hero-image-zoom in globals.css), so it starts on first paint.
 
     // 2. Individual element fade up on scroll
     gsap.utils.toArray('.scroll-fade-up').forEach((elem: any) => {

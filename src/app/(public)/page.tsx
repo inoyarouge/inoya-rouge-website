@@ -3,6 +3,7 @@ import ProductBlur from '@/components/public/ProductBlur'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Image from '@/components/public/BlurImage'
+import HeroImage, { heroColors } from '@/components/public/HeroImage'
 import { createPublicClient } from '@/lib/supabase/public'
 import CuratedCollectionCarousel from '@/components/public/CuratedCollectionCarousel'
 import TrustTicker from '@/components/public/TrustTicker'
@@ -127,27 +128,11 @@ export default function HomePage() {
       {/* 1. Hero Section */}
       {/* Full-bleed: cancels the layout's navbar padding so the hero runs under the
           translucent bar by design, then reclaims the height it gave up. */}
-      <section className="relative w-full h-[100dvh] -mt-[50px] md:-mt-[60px] overflow-hidden bg-[#eaddd6]">
-        {/* Desktop Image */}
-        <Image
-          src="/images/hero/hero-bg.jpeg"
-          alt="Inoya Rouge hero"
-          fill
-          priority
-          quality={80}
-          className="hero-image-zoom-anim hidden md:block object-cover object-[85%_80%] lg:object-[90%_80%] saturate-[.85]"
-          sizes="100vw"
-        />
-        {/* Mobile Image — loading="eager" without priority avoids double preload on desktop */}
-        <Image
-          src="/images/mobile images/mobile hero.jpeg"
-          alt="Inoya Rouge hero mobile"
-          fill
-          loading="eager"
-          quality={80}
-          className="md:hidden object-cover object-top saturate-[.95]"
-          sizes="100vw"
-        />
+      <section
+        className="relative w-full h-[100dvh] -mt-[50px] md:-mt-[60px] overflow-hidden bg-[var(--hero-bg-m)] md:bg-[var(--hero-bg-d)]"
+        style={{ '--hero-bg-m': heroColors.mobile, '--hero-bg-d': heroColors.desktop } as React.CSSProperties}
+      >
+        <HeroImage />
         <div className="absolute inset-0 flex flex-col items-center md:items-start text-center md:text-left pt-[100px] md:pt-[160px] lg:pt-[200px] 2xl:pt-[22vh] pb-8 md:pb-0 px-6 md:px-16 lg:px-[100px] xl:px-[140px] site-container w-full justify-between md:justify-start">
           <div className="flex flex-col items-center md:items-start w-full md:w-auto md:max-w-[60%] lg:max-w-[55%] 2xl:max-w-[50%]">
             <h1 className="hero-text-anim flex flex-col md:block font-display font-light text-[clamp(5.5rem,17vw,8.5rem)] md:text-[clamp(4rem,9.5vw,6rem)] 2xl:text-[7.5rem] text-burgundy uppercase md:normal-case leading-[0.9] md:leading-none tracking-tight">
