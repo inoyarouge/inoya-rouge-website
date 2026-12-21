@@ -1,3 +1,13 @@
+## 2026-12-21 — Returns policy: overseas deliveries can't be returned
+
+**Status:** DONE (branch `feature/global-storefront`, pushed to the preview)
+
+User asked to add: "Deliveries made outside India are non-returnable." Added as its own line right
+after the no return / no exchange line, at the top of the Return & Exchange policy.
+- `src/components/public/ReturnsRefundsContent.tsx`
+
+---
+
 ## 2026-12-21 — Homepage hero: loads fast, no blur
 
 **Status:** DONE and tested locally (branch `feature/global-storefront`, not committed)

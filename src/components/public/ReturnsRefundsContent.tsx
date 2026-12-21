@@ -14,6 +14,7 @@ const sections = [
         body: (
             <div className="space-y-4">
                 <p>We follow a no return / no exchange policy once the product has been opened or used.</p>
+                <p>Deliveries made outside India are non-returnable.</p>
                 <p>Returns or exchanges are accepted only if:</p>
                 <ul className="list-disc pl-5 space-y-2">
                     <li>The product is unused, and</li>
