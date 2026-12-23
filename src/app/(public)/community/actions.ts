@@ -11,6 +11,11 @@ const INVISIBLE_CHARS = /[‪-‮⁦-⁩​-‏﻿]/g
 const TAG_LIKE = /<[^>]+>/
 
 function getClientIp(headerStore: Headers): string {
+  // Set by Netlify's edge. Trusted only in Netlify builds: elsewhere a visitor could fake it.
+  if (process.env.ON_NETLIFY === '1') {
+    const netlifyIp = headerStore.get('x-nf-client-connection-ip')?.trim()
+    if (netlifyIp) return netlifyIp
+  }
   // Vercel sets x-real-ip from its trusted edge; prefer it over user-controllable XFF.
   const realIp = headerStore.get('x-real-ip')?.trim()
   if (realIp) return realIp

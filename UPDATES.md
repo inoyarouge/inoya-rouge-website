@@ -1,3 +1,16 @@
+## 2026-12-23 — Netlify hosting setup (from the live version)
+
+**Status:** Tested locally (branch `chore/netlify-backup`, not deployed yet; inoya.in unchanged)
+
+Lets the live version of the site run on Netlify. Starts from `main`, without the storefront work.
+- `netlify.toml`: build command, Node version, public keys left out of the secret scan.
+- `next.config.js`: `ON_NETLIFY` is set at build time, so code can tell which host it was built for.
+- `src/app/(public)/community/actions.ts`: the review form's limit uses Netlify's visitor IP header, only in
+  Netlify builds. Other hosts don't set that header, so a visitor could fake it there.
+- Next: deploy to a test link, check pages, images, the review form and admin, then switch the domain.
+
+---
+
 ## 2026-12-16 — Hardening after review
 
 **Status:** DONE

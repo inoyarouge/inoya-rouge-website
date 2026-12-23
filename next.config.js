@@ -32,6 +32,8 @@ const securityHeaders = [
 ]
 
 const nextConfig = {
+  // Fixed at build time: Netlify sets NETLIFY during builds, but doesn't promise it at runtime.
+  env: { ON_NETLIFY: process.env.NETLIFY === 'true' ? '1' : '' },
   experimental: {
     // Tree-shake heavy barrel imports so only the icons/animations actually used
     // are bundled, shrinking the client JS for every page.

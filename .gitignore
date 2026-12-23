@@ -14,3 +14,6 @@ node_modules/
 CLAUDE.md
 UPDATES.md
 
+
+# Netlify local build output
+.netlify/
