@@ -36,7 +36,7 @@ export default function CookieNotice() {
         // animation bubbling up from descendants (e.g. the button shine sweep).
         if (dismissing && e.target === e.currentTarget) setVisible(false)
       }}
-      className={`fixed bottom-6 right-6 z-[55] w-[calc(100vw-3rem)] sm:w-[320px] ${
+      className={`fixed bottom-6 right-6 z-40 w-[calc(100vw-3rem)] sm:w-[320px] ${
         dismissing ? 'cookie-notice-exit' : 'cookie-notice-enter'
       }`}
     >

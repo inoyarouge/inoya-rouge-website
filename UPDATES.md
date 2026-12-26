@@ -1,3 +1,44 @@
+## 2026-12-26 — TO DO LIST (start here)
+
+Two folders, one repo:
+- `Inoya rouge` (this one), branch `feature/global-storefront`: the new storefront. Not live.
+- `../inoya-cloudflare`, branch `chore/cloudflare`: the live shop (www.inoya.in) and the new admin. Its own `UPDATES.md`
+  has the details. Last commit `e21235f`, pushed.
+
+### Can be done now, in this order
+1. ~~Publish button, code part~~ DONE 2026-12-26: `/admin` stays on the Netlify admin until `admin.inoya.in` works
+   (`scripts/build-cloudflare.mjs`).
+2. **Publish button, switch it on.** Reviewed and tightened 2026-12-26. Follow the numbered steps in the "Publish button in admin"
+   entry of `../inoya-cloudflare/UPDATES.md`, in that order, and ask the user before each one.
+   - Needs access to the `inoyarouge` GitHub account's settings. If GitHub asks for the client's code, move this to the waiting list.
+   - After the merge, `main` means "live": keep this storefront off `main` until launch.
+3. **User tests the new admin** at `https://inoya-admin.pages.dev/admin/login` on a phone with mobile data, not Wi-Fi.
+4. ~~Storefront: cookie notice~~ DONE 2026-12-26: `CookieNotice.tsx` is `z-40`, below the order form.
+5. **Storefront: make it work on Cloudflare** (the biggest job; plan it first). The live site is ready-made files, while the storefront
+   sets country and prices in `src/middleware.ts` from `x-vercel-ip-country`, which only Vercel sends. Turn off `?market=xx` for
+   the live build. The Vercel preview is disabled. Do not put it live until the user says the client has paid.
+6. **User tests the storefront order form on a real iPhone.**
+
+### Parked by the user (2026-12-26)
+- Admin two-step login and forgot-password. See the 2026-12-16 "To do later" entry.
+
+### Waiting for the client
+- **GoDaddy** (may send the owner a security code; do all three in one sitting):
+  - `admin.inoya.in`: add it to the `inoya-admin` Cloudflare project, then a CNAME `admin` → `inoya-admin.pages.dev` at GoDaddy
+    and in Cloudflare's DNS.
+  - Nameservers: `ns75`/`ns76.domaincontrol.com` → `demi.ns.cloudflare.com` and `skip.ns.cloudflare.com`. This fixes links without
+    www (`inoya.in/shop` gives a 404). Connect `inoya.in` to the `inoya-rouge` Cloudflare project too. Already done in Cloudflare:
+    domain added on the Free plan, email records and `www` copied and matched against GoDaddy.
+  - Check the domain's renewal setting.
+- **Final payment**, before the storefront goes live.
+- **Answers:** the pricing rules, which countries they deliver to, a lawyer's check of the cookie wording (`country-selector-plan.md`).
+
+### Good to know
+- Some internet connections block `inoya-admin.pages.dev`. A failed check does not mean the site is down.
+- For each update, first say what happens if we don't do it and if we do.
+
+---
+
 ## 2026-12-21 — Returns policy: overseas line moved to the end
 
 **Status:** DONE (branch `feature/global-storefront`, not committed)
