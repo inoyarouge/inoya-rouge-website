@@ -12,8 +12,21 @@ Admin edits are saved at once, but the shop is ready-made files, so they show on
 - The build no longer reuses database answers saved by an earlier build.
 - Files: `cloudflare/admin-worker.ts`, `cloudflare/publish.ts`, `src/components/admin/PublishButton.tsx`,
   `Sidebar.tsx`, `src/lib/supabase/public.ts`, `scripts/build-cloudflare.mjs`, `.github/workflows/publish.yml`.
-- Needs from the owner: a Cloudflare key and three settings in GitHub, a GitHub key in Cloudflare, and the
-  workflow on `main` (GitHub only starts workflows that exist there).
+- Tightened after an independent review (2026-12-26):
+  - The Cloudflare keys are used only by a separate upload job, in a GitHub environment (`production`) limited to `main`.
+    With them, someone could replace the shop's worker and read the database key.
+  - The build stops if there are no product pages, and the run fails unless www.inoya.in really serves the new build
+    (`/build.txt`).
+  - A photo that can't be read is refused at upload. If one is already stored, the build skips it instead of failing for ever.
+  - Pressing Publish while a build runs queues another. The button says which saves are included, reminds about saves that
+    aren't on the shop yet, and shows an error instead of disappearing when GitHub can't be reached.
+- `main` now means "live": the next Publish puts up whatever is on it. Keep the storefront off `main` until launch.
+- Switching it on, in order: (1) protect `main`; (2) GitHub environment `production`, limited to `main`, with secrets
+  `CLOUDFLARE_API_TOKEN` (Pages: Edit) and `CLOUDFLARE_ACCOUNT_ID`; (3) the three `NEXT_PUBLIC_…` repo variables; (4) merge to
+  `main`; (5) run the workflow from the Actions tab and check the shop, an order, a review and `/admin`; (6) practise a rollback in
+  Cloudflare; (7) GitHub key for the button, made while signed in as `inoyarouge` (this repo only, Actions: read and write; note when
+  it expires), saved as `GITHUB_PUBLISH_TOKEN` in `inoya-admin`, then deploy the admin; (8) `admin.inoya.in`, then show the client.
+- Failed runs are emailed to the owner of that GitHub key, so that inbox must be read.
 - Tested with stand-in services: who may publish (visitor, non-admin, other site, admin), outages, the button's
   states on desktop and phone. A build with a wrong database key stops and keeps the previous files.
 
@@ -21,7 +34,7 @@ Admin edits are saved at once, but the shop is ready-made files, so they show on
 
 ## 2026-12-24 — Admin on its own Cloudflare site
 
-**Status:** BUILT, tested locally, not deployed (branch `chore/cloudflare`)
+**Status:** DEPLOYED to the `inoya-admin` Cloudflare project (2026-12-24, updated 2026-12-26). `/admin` still goes to Netlify.
 
 Admin becomes ready-made pages that talk to Supabase from the browser, so it fits the free plan.
 - Admin never used the service key: every action already ran as the signed-in admin, and the database rules
@@ -36,7 +49,8 @@ Admin becomes ready-made pages that talk to Supabase from the browser, so it fit
   collections, promotions, reordering, sign-out, dropped connection, visitor and non-admin access.
 - Lists now show a change right after saving; before, they needed a page reload.
 - Offer start and end times are saved in the admin's local time (they were read as UTC on the server).
-- Next: deploy as its own Cloudflare Pages project, point `/admin` on the shop to it, then a Publish button.
+- Some internet connections block `inoya-admin.pages.dev`, so `/admin` keeps going to the Netlify admin (default in
+  `scripts/build-cloudflare.mjs`) until `admin.inoya.in` works. Then change that default.
 
 ---
 

@@ -15,7 +15,8 @@ const root = path.resolve(import.meta.dirname, '..')
 const out = path.join(root, 'dist-cloudflare')
 const adminOut = path.join(root, 'dist-admin')
 const app = path.join(root, '.next/server/app')
-const ADMIN_ORIGIN = process.env.ADMIN_ORIGIN ?? 'https://inoya-admin.pages.dev'
+// Some internet connections block inoya-admin.pages.dev. Change this to https://admin.inoya.in once that works.
+const ADMIN_ORIGIN = process.env.ADMIN_ORIGIN ?? 'https://inoya-rouge.netlify.app'
 
 process.env.NODE_ENV = 'production' // next.config.js loosens the security headers otherwise.
 process.env.NEXT_PUBLIC_STATIC_SITE = '1'
@@ -83,6 +84,12 @@ for (const must of ['login', 'testimonials', 'products', 'products/new', 'produc
   if (!adminScripts[`/admin/${must}`]) throw new Error(`Admin page ${must} was not built ahead`)
 }
 
+// An empty answer from the database is not an error, but a shop without products must never go live.
+const products = (await fs.readdir(path.join(out, 'shop'))).filter((f) => f.endsWith('.html') && !/^(lips|eyes|face)\.html$/.test(f))
+if (!products.length) throw new Error('No product pages were built')
+// Lets the publish job check that the real site serves this build.
+await put('build.txt', process.env.GITHUB_RUN_ID ?? 'local')
+
 // --- Images: every size next/image can ask for ---
 const loader = await build({
   entryPoints: [path.join(root, 'src/lib/staticImagePath.ts')], bundle: true, format: 'esm', write: false,
@@ -138,9 +145,17 @@ await Promise.all(Array.from({ length: 4 }, async () => {
       for (const w of widths) for (const [from, to] of files(w)) await fs.copyFile(from, to)
       continue
     }
-    made++
-    const { data: pixels, info } = await sharp(input).rotate()
+    const opened = await sharp(input, { failOn: 'error' }).rotate()
       .resize({ width: widths.at(-1), withoutEnlargement: true }).raw().toBuffer({ resolveWithObject: true })
+      .catch((e) => {
+        if (src.startsWith('/')) throw new Error(`Photo ${src}: ${e.message}`)
+        // One broken upload must not block every publish.
+        console.warn(`Photo can't be opened, skipped: ${src}`)
+        for (const w of widths) gone.add(staticImagePath(src, w))
+      })
+    if (!opened) continue
+    made++
+    const { data: pixels, info } = opened
     const full = info.width
     const raw = { width: info.width, height: info.height, channels: info.channels }
     let largest // Photos are never enlarged: sizes above the original share one version.

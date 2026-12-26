@@ -10,7 +10,7 @@ export type PublishEnv = { GITHUB_PUBLISH_TOKEN?: string }
 export type PublishStatus = {
   state: 'off' | 'none' | 'running' | 'done' | 'failed'
   run?: number // Which rebuild this is about.
-  at?: string // When it last changed.
+  from?: string // When it was started. Anything saved before this is included.
 }
 
 const WORKFLOW = 'https://api.github.com/repos/inoyarouge/inoya-rouge-website/actions/workflows/publish.yml'
@@ -46,15 +46,16 @@ export async function publish(request: Request, url: URL, env: PublishEnv): Prom
       Authorization: `Bearer ${key}`, Accept: 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'inoya-admin',
     }
-    const runs = await fetch(`${WORKFLOW}/runs?per_page=1`, { headers })
+    const runs = await fetch(`${WORKFLOW}/runs?branch=main&per_page=1`, { headers })
     if (!runs.ok) throw new Error(`read runs ${runs.status}`)
     const [last] = (await runs.json() as {
-      workflow_runs: { id: number; status: string; conclusion: string | null; updated_at: string }[]
+      workflow_runs: { id: number; status: string; conclusion: string | null; run_started_at: string }[]
     }).workflow_runs
     const state = !last ? 'none' : last.status !== 'completed' ? 'running' : last.conclusion === 'success' ? 'done' : 'failed'
-    const current: PublishStatus = { state, run: last?.id, at: last?.updated_at }
-    if (request.method === 'GET' || state === 'running') return json(current)
+    const current: PublishStatus = { state, run: last?.id, from: last?.run_started_at }
+    if (request.method === 'GET') return json(current)
 
+    // While one is running, GitHub queues this one, so newer saves are never missed.
     const started = await fetch(`${WORKFLOW}/dispatches`, { method: 'POST', headers, body: JSON.stringify({ ref: 'main' }) })
     if (!started.ok) throw new Error(`start ${started.status}`)
     // GitHub lists the new rebuild a few seconds later. Until then the page waits for a different run.

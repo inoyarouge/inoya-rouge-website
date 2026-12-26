@@ -23,6 +23,7 @@ import {
   deleteVariantImage,
   reorderVariantImages,
 } from '@/app/admin/(protected)/products/actions'
+import { findUnreadablePhoto } from '@/lib/admin/photos'
 import { GripVertical, Trash2, Loader2, Upload } from 'lucide-react'
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -126,6 +127,13 @@ export default function VariantImageGallery({
         e.target.value = ''
         return
       }
+    }
+
+    const unreadable = await findUnreadablePhoto(selected)
+    if (unreadable) {
+      setError(`"${unreadable}" could not be opened. Please choose another file.`)
+      e.target.value = ''
+      return
     }
 
     setUploading(true)

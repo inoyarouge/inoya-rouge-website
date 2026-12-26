@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
-const CHANGED = 'admin-data-changed'
+export const CHANGED = 'admin-data-changed'
+// When this browser last saved something, so the Publish button can say what isn't on the shop yet.
+export const LAST_SAVE = 'admin-last-save'
 let queued = false
 
 // Stands in for next/cache in the admin actions: admin pages load their own data in the browser,
 // so "revalidate" means "reload it". One action calls this several times; that counts as one reload.
 // The public site shows changes after its next build. The path is unused.
 export function revalidatePath(_path: string) {
+  localStorage.setItem(LAST_SAVE, String(Date.now()))
   if (queued) return
   queued = true
   setTimeout(() => {

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Loader2, UploadCloud } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { CHANGED, LAST_SAVE } from '@/lib/admin/refresh'
 import type { PublishStatus } from '../../../cloudflare/publish'
 
 const CHECK_EVERY = 10_000
@@ -22,28 +23,35 @@ async function call(method: 'GET' | 'POST'): Promise<PublishStatus> {
 // Rebuilds the shop with everything saved in admin. Hidden where publishing isn't set up.
 export default function PublishButton() {
   const [status, setStatus] = useState<PublishStatus | null>(null)
+  const [unreachable, setUnreachable] = useState(false)
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState('')
+  const [lastSave, setLastSave] = useState(0)
   // Set after a click, until GitHub lists the new rebuild.
   const waiting = useRef<{ previous?: number; since: number } | null>(null)
 
   const check = useCallback(async () => {
-    try {
-      const next = await call('GET')
-      const wait = waiting.current
-      if (wait && next.run === wait.previous) {
-        if (Date.now() - wait.since < START_LIMIT) return
-        setError('Publishing did not start. Please try again.')
-      }
+    const next = await call('GET').catch(() => null)
+    setUnreachable(!next)
+    const wait = waiting.current
+    if (wait && (!next || next.run === wait.previous)) {
+      if (Date.now() - wait.since < START_LIMIT) return
+      setError('Could not confirm that publishing started. Please try again.')
+    }
+    if (wait) {
       waiting.current = null
       setStarting(false)
-      setStatus(next)
-    } catch {
-      // A missed check doesn't matter: the next one, or the next click, tells.
     }
+    if (next) setStatus(next)
   }, [])
 
-  useEffect(() => { check() }, [check])
+  useEffect(() => {
+    const readSave = () => setLastSave(Number(localStorage.getItem(LAST_SAVE)))
+    readSave()
+    check()
+    window.addEventListener(CHANGED, readSave)
+    return () => window.removeEventListener(CHANGED, readSave)
+  }, [check])
 
   const running = starting || status?.state === 'running'
   useEffect(() => {
@@ -57,12 +65,6 @@ export default function PublishButton() {
     setStarting(true)
     try {
       const before = await call('POST')
-      if (before.state === 'running') {
-        // Someone else had already started one.
-        setStatus(before)
-        setStarting(false)
-        return
-      }
       waiting.current = { previous: before.run, since: Date.now() }
     } catch (e) {
       setStarting(false)
@@ -70,9 +72,30 @@ export default function PublishButton() {
     }
   }
 
-  if (!status || status.state === 'off') return null
+  if (status?.state === 'off' || (!status && !unreachable)) return null
 
-  const when = status.at && new Date(status.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+  const from = status?.from ? new Date(status.from) : null
+  // Saved in this browser after the last rebuild was started, so not part of it.
+  const unpublished = lastSave > (from?.getTime() ?? 0)
+
+  let message = 'Products, prices and reviews show on the shop after you publish.'
+  let isError = false
+  if (starting) message = 'Starting…'
+  else if (running) {
+    message = unpublished
+      ? 'You saved something after this started. Publish again when it finishes.'
+      : 'This takes a few minutes. You can keep working.'
+  } else if (error || unreachable) {
+    message = error || 'Publishing can’t be reached right now. If this keeps happening, tell your developer.'
+    isError = true
+  } else if (status?.state === 'failed') {
+    message = 'The last publish failed, so the shop hasn’t changed. Try again, and tell your developer if it keeps failing.'
+    isError = true
+  } else if (unpublished) message = 'You have saved changes that aren’t on the shop yet.'
+  else if (status?.state === 'done' && from) {
+    message = `The shop shows everything saved before ${from.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}.`
+  }
+
   return (
     <div className="px-3 pb-3">
       <button
@@ -84,17 +107,7 @@ export default function PublishButton() {
         {running ? <Loader2 size={18} className="animate-spin" /> : <UploadCloud size={18} />}
         {running ? 'Publishing…' : 'Publish changes'}
       </button>
-      <p role="status" className={`mt-2 text-xs ${!running && (error || status.state === 'failed') ? 'text-red-600' : 'text-gray-500'}`}>
-        {running
-          ? 'This takes a few minutes. You can keep working. Publish again for anything you save from now on.'
-          : error
-            ? error
-            : status.state === 'failed'
-              ? 'The last publish failed. The shop still shows the version before it. Please try again.'
-              : status.state === 'done'
-                ? `Shop last updated ${when}.`
-                : 'Products, prices and reviews show on the shop after you publish.'}
-      </p>
+      <p role="status" className={`mt-2 text-xs ${isError ? 'text-red-600' : 'text-gray-500'}`}>{message}</p>
     </div>
   )
 }

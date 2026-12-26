@@ -1,4 +1,4 @@
-# Rebuilds the shop and puts it live. Started by the Publish button in admin, or from the Actions tab.
+# Rebuilds the shop from `main` and puts it live. Started by the Publish button in admin, or from the Actions tab.
 name: Publish site
 
 on:
@@ -18,10 +18,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  # Runs the project's packages, so it gets no keys.
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: ${{ vars.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }}
     steps:
+      - name: Check the settings
+        run: |
+          for name in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION; do
+            [ -n "${!name}" ] || { echo "::error::Repository variable $name is missing"; exit 1; }
+          done
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -37,18 +47,43 @@ jobs:
           key: photos-${{ github.run_id }}
           restore-keys: photos-
       - run: npm run build:cloudflare
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-          NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: ${{ vars.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: |
+            dist-cloudflare
+            dist-admin
+          retention-days: 3
+          if-no-files-found: error
+          overwrite: true
+
+  # Holds the Cloudflare keys. The "production" environment only gives them to runs on `main`.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
       - name: Put the shop live
         run: npx --yes wrangler@4.177.0 pages deploy dist-cloudflare --project-name inoya-rouge --branch main --commit-dirty=true
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Check that the real site shows this build
+        run: |
+          for attempt in $(seq 1 24); do
+            live=$(curl -s --max-time 10 "https://www.inoya.in/build.txt?check=$RANDOM" || true)
+            [ "$live" = "$GITHUB_RUN_ID" ] && { echo "Live"; exit 0; }
+            sleep 5
+          done
+          echo "::error::www.inoya.in does not show this build"
+          exit 1
       - name: Put admin live
         if: inputs.admin
         run: npx --yes wrangler@4.177.0 pages deploy dist-admin --project-name inoya-admin --branch main --commit-dirty=true
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
