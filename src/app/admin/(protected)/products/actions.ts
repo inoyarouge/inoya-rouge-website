@@ -1,11 +1,9 @@
-'use server'
-
-import { createClient } from '@/lib/supabase/server'
-import { revalidatePath } from 'next/cache'
+import type { createClient } from '@/lib/supabase/client'
+import { revalidatePath } from '@/lib/admin/refresh'
 import { slugify } from '@/lib/slug'
 import { requireAdmin } from '@/lib/auth/requireAdmin'
 
-type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>
+type SupabaseClient = ReturnType<typeof createClient>
 
 const ALLOWED_IMAGE_TYPES = {
   'image/jpeg': 'jpg',
@@ -26,7 +24,7 @@ function assertImageFile(file: File): AllowedImageType {
 }
 
 async function upsertDiscount(
-  supabase: SupabaseServerClient,
+  supabase: SupabaseClient,
   target: { productId: string } | { variantId: string },
   formData: FormData,
 ) {
@@ -245,7 +243,7 @@ export async function toggleProductActive(id: string, is_active: boolean) {
 // --- Variants ---
 
 async function revalidateStorefrontForProduct(
-  supabase: SupabaseServerClient,
+  supabase: SupabaseClient,
   productId: string,
 ) {
   const { data } = await supabase.from('products').select('slug').eq('id', productId).single()
@@ -449,7 +447,7 @@ export async function uploadVariantImage(
 // --- Variant image gallery (multi-image per shade) ---
 
 async function syncVariantPrimaryImage(
-  supabase: SupabaseServerClient,
+  supabase: SupabaseClient,
   variantId: string,
 ) {
   const { data: primary } = await supabase

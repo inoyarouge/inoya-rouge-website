@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import type { Collection } from '@/lib/types'
 import {
   DndContext,
@@ -195,6 +195,7 @@ export default function CollectionManager({
 }) {
   const [activeCategory, setActiveCategory] = useState<Category>('Lips')
   const [items, setItems] = useState(collections)
+  useEffect(() => setItems(collections), [collections])
   const [activeId, setActiveId] = useState<string | null>(null)
   const [newName, setNewName] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)

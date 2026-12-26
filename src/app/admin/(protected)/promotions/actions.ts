@@ -1,6 +1,4 @@
-'use server'
-
-import { revalidatePath } from 'next/cache'
+import { revalidatePath } from '@/lib/admin/refresh'
 import { requireAdmin } from '@/lib/auth/requireAdmin'
 
 function parsePromotionPayload(formData: FormData) {

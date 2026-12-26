@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { SITE_URL } from '@/lib/constants'
 import { MessageSquare, ShoppingBag, LogOut, Home, Menu, X, Layers, Tag } from 'lucide-react'
 
 export default function Sidebar({ pendingCount }: { pendingCount: number }) {
@@ -79,14 +80,13 @@ export default function Sidebar({ pendingCount }: { pendingCount: number }) {
       
       <div className="my-4 border-t border-gray-100"></div>
       
-      <Link
-        href="/"
-        prefetch={false}
+      <a
+        href={SITE_URL}
         className="flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-md"
       >
         <Home size={18} className="text-gray-500" />
         View Site
-      </Link>
+      </a>
       
       <button
         onClick={handleLogout}

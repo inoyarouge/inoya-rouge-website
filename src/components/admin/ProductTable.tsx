@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import Link from 'next/link'
 import {
   DndContext,
@@ -105,7 +105,7 @@ function SortableProductRow({
       <td className="px-5 py-4">
         <div className="flex gap-2">
           <Link
-            href={`/admin/products/${p.id}`}
+            href={`/admin/products/edit?id=${p.id}`}
             prefetch={false}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
           >
@@ -179,6 +179,7 @@ function DragOverlayRow({ product }: { product: ProductRow }) {
 
 export default function ProductTable({ products }: { products: ProductRow[] }) {
   const [items, setItems] = useState(products)
+  useEffect(() => setItems(products), [products])
   const [activeId, setActiveId] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()

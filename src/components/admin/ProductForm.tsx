@@ -69,7 +69,7 @@ export default function ProductForm({
       try {
         if (isNew) {
           const id = await createProduct(formData)
-          router.push(`/admin/products/${id}`)
+          router.push(`/admin/products/edit?id=${id}`)
         } else {
           await updateProduct(product.id, formData)
         }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import type { Testimonial } from '@/lib/types'
 import StatusBadge from './StatusBadge'
 import {
@@ -200,6 +200,7 @@ export default function TestimonialTable({
   const [isPending, startTransition] = useTransition()
 
   const [items, setItems] = useState(testimonials)
+  useEffect(() => setItems(testimonials), [testimonials])
   const [activeId, setActiveId] = useState<string | null>(null)
   const [isReordering, startReorder] = useTransition()
 

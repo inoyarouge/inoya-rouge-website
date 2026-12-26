@@ -1,22 +1,20 @@
-import { createClient } from '@/lib/supabase/server'
+'use client'
+
+import { useAdminData } from '@/lib/admin/refresh'
 import ProductTable from '@/components/admin/ProductTable'
 import { Plus } from 'lucide-react'
+import ProductsLoading from './loading'
 
-export const dynamic = 'force-dynamic'
-export const revalidate = 0
-
-export default async function ProductsPage() {
-  const supabase = await createClient()
-
-  const { data } = await supabase
-    .from('products')
-    .select('*, product_variants(id)')
-    .order('sort_order', { ascending: true })
-
-  const products = (data ?? []).map((p) => ({
-    ...p,
-    variant_count: p.product_variants?.length ?? 0,
-  }))
+export default function ProductsPage() {
+  const products = useAdminData(async (supabase) => {
+    const { data } = await supabase
+      .from('products')
+      .select('*, product_variants(id)')
+      .order('sort_order', { ascending: true })
+      .throwOnError()
+    return data.map((p) => ({ ...p, variant_count: p.product_variants?.length ?? 0 }))
+  })
+  if (!products) return <ProductsLoading />
 
   return (
     <div className="w-full">

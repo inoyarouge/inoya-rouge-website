@@ -31,6 +31,9 @@ const securityHeaders = [
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }
 ]
 
+// Set by scripts/build-cloudflare.mjs: public pages and images become plain files.
+const staticSite = process.env.NEXT_PUBLIC_STATIC_SITE === '1'
+
 const nextConfig = {
   experimental: {
     // Tree-shake heavy barrel imports so only the icons/animations actually used
@@ -38,6 +41,7 @@ const nextConfig = {
     optimizePackageImports: ['lucide-react', 'framer-motion', 'gsap'],
   },
   images: {
+    ...(staticSite ? { loader: 'custom', loaderFile: './src/lib/staticImageLoader.ts' } : {}),
     formats: ['image/avif', 'image/webp'],
     // Optimized images are cached for a year. Upload paths are timestamped
     // (see ImageUploader), so every new upload is a new URL — a long TTL is safe.
@@ -62,6 +66,14 @@ const nextConfig = {
     dangerouslyAllowSVG: false,
     contentDispositionType: 'attachment',
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
+  },
+  async redirects() {
+    return ['Lips', 'Eyes', 'Face'].map((value) => ({
+      source: '/shop',
+      has: [{ type: 'query', key: 'category', value }],
+      destination: `/shop/${value.toLowerCase()}`,
+      permanent: false,
+    }))
   },
   async headers() {
     return [{ source: '/(.*)', headers: securityHeaders }]

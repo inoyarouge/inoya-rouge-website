@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import type { ProductVariant } from '@/lib/types'
 import {
   DndContext,
@@ -234,6 +234,7 @@ export default function VariantManager({
   variants: ProductVariant[]
 }) {
   const [items, setItems] = useState(variants)
+  useEffect(() => setItems(variants), [variants])
   const [activeId, setActiveId] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)

@@ -1,5 +1,6 @@
-import { createClient } from '@/lib/supabase/server'
-import { notFound } from 'next/navigation'
+'use client'
+
+import { useAdminData } from '@/lib/admin/refresh'
 import Link from 'next/link'
 import ProductForm from '@/components/admin/ProductForm'
 import VariantManager from '@/components/admin/VariantManager'
@@ -7,45 +8,33 @@ import type { Product, ProductVariant, Collection, Discount, VariantImage } from
 import { normalizeDiscount } from '@/lib/pricing'
 import { ArrowLeft } from 'lucide-react'
 
-export const dynamic = 'force-dynamic'
-export const revalidate = 0
+// No id: the form for a new product.
+export default function ProductEditor({ id }: { id: string | null }) {
+  const isNew = id === null
 
-export default async function ProductEditPage({
-  params,
-}: {
-  params: Promise<{ id: string }>
-}) {
-  const { id } = await params
-  const isNew = id === 'new'
-  const supabase = await createClient()
-
-  const collectionsPromise = supabase
-    .from('collections')
-    .select('*')
-    .order('category', { ascending: true })
-    .order('sort_order', { ascending: true })
-
-  let product: Product | null = null
-  let variants: ProductVariant[] = []
-  let collections: Collection[] = []
-
-  if (!isNew) {
-    const productPromise = supabase
-      .from('products')
-      .select('*, product_variants(*, discounts(*), variant_images(*)), discounts(*)')
-      .eq('id', id)
-      .single()
-
+  const data = useAdminData(async (supabase) => {
     const [productRes, collectionsRes] = await Promise.all([
-      productPromise,
-      collectionsPromise,
+      isNew
+        ? null
+        : supabase
+            .from('products')
+            .select('*, product_variants(*, discounts(*), variant_images(*)), discounts(*)')
+            .eq('id', id)
+            .maybeSingle()
+            .throwOnError(),
+      supabase
+        .from('collections')
+        .select('*')
+        .order('category', { ascending: true })
+        .order('sort_order', { ascending: true })
+        .throwOnError(),
     ])
-
-    if (!productRes.data) notFound()
+    const collections = collectionsRes.data as Collection[]
+    if (!productRes?.data) return { product: null, variants: [], collections }
 
     const { product_variants, discounts, ...rest } = productRes.data
-    product = { ...rest, discount: normalizeDiscount(discounts) } as Product
-    variants = ((product_variants ?? []) as (ProductVariant & {
+    const product = { ...rest, discount: normalizeDiscount(discounts) } as Product
+    const variants: ProductVariant[] = ((product_variants ?? []) as (ProductVariant & {
       discounts?: unknown
       variant_images?: VariantImage[]
     })[])
@@ -55,11 +44,10 @@ export default async function ProductEditPage({
         images: (variant_images ?? []).slice().sort((a, b) => a.sort_order - b.sort_order),
       }))
     variants.sort((a, b) => a.sort_order - b.sort_order)
-    collections = (collectionsRes.data ?? []) as Collection[]
-  } else {
-    const { data } = await collectionsPromise
-    collections = (data ?? []) as Collection[]
-  }
+    return { product, variants, collections }
+  })
+  if (!data) return null
+  const { product, variants, collections } = data
 
   return (
     <div className="max-w-4xl mx-auto w-full">
@@ -73,12 +61,12 @@ export default async function ProductEditPage({
       </Link>
 
       <h1 className="text-3xl font-display text-gray-900 mb-8">
-        {isNew ? 'Add Product' : `Edit: ${product?.name}`}
+        {isNew ? 'Add Product' : product ? `Edit: ${product.name}` : 'Product not found'}
       </h1>
 
-      <ProductForm product={product} collections={collections} />
+      {(isNew || product) && <ProductForm product={product} collections={collections} />}
 
-      {!isNew && product && (
+      {product && (
         <div className="mt-12">
           <VariantManager
             productId={product.id}

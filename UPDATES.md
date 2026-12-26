@@ -1,3 +1,48 @@
+## 2026-12-24 — Admin on its own Cloudflare site
+
+**Status:** BUILT, tested locally, not deployed (branch `chore/cloudflare`)
+
+Admin becomes ready-made pages that talk to Supabase from the browser, so it fits the free plan.
+- Admin never used the service key: every action already ran as the signed-in admin, and the database rules
+  (`admin_users`) decide what is allowed. That doesn't change.
+- `requireAdmin` runs in the browser (still `getUser()` + `admin_users`). Pages stay blank until it passes.
+- The four `actions.ts` files keep their function names but are no longer Server Actions.
+  `src/lib/admin/refresh.ts` reloads the lists after each save.
+- `/admin/products/[id]` and `/admin/promotions/[id]` become `edit?id=…`; old links are forwarded.
+- `npm run build:cloudflare` also writes `dist-admin/`, with its own worker (`cloudflare/admin-worker.ts`)
+  and stricter headers: no caching, no framing, scripts allowed only by hash.
+- Checked in Chrome and WebKit against a stand-in database: login, reviews, products, shades, photos,
+  collections, promotions, reordering, sign-out, dropped connection, visitor and non-admin access.
+- Lists now show a change right after saving; before, they needed a page reload.
+- Offer start and end times are saved in the admin's local time (they were read as UTC on the server).
+- Next: deploy as its own Cloudflare Pages project, point `/admin` on the shop to it, then a Publish button.
+
+---
+
+## 2026-12-24 — Cloudflare hosting trial (from the live version)
+
+**Status:** LIVE on www.inoya.in since 2026-12-24 10:09 IST (branch `chore/cloudflare`)
+
+Runs the live version on Cloudflare Pages' free plan. Starts from `main`, without the storefront work.
+- Tried and dropped: Netlify (its free plan puts a badge on every page) and the full Next.js server on
+  Cloudflare through OpenNext (17–98 ms of processing per page, free limit 10 ms).
+- Public pages, in-site navigation data and every image size are built ahead as plain files
+  (`npm run build:cloudflare` → `dist-cloudflare/`). Product edits show after the next build.
+- `cloudflare/worker.ts`: picks the right file, sets the security headers, sends `/admin` to the admin
+  site, and receives reviews at `/api/story`.
+- Exception to the Server Action rule: static pages can't call one, so `/api/story` checks that the request
+  comes from this site. Same validation (`src/lib/story.ts`), limit and approval step as before.
+- `/shop?category=Lips` now redirects to `/shop/lips`, so `/shop` can be built ahead.
+- Deployed to the test link and checked against the live site: pages, orders, reviews and headers match.
+- Photos were 50-80% heavier than live because only WebP was built. Now AVIF, like live, with WebP as the
+  fallback for browsers that can't show AVIF (small script in the root layout, Cloudflare build only).
+- Cookie notice now sits below the order form. On phones it covered "Proceed to Order" until dismissed.
+- Bare `inoya.in` forwards to www through GoDaddy; its HTTPS certificate is pending, and deeper links without
+  www give 404 until DNS moves to Cloudflare.
+- Next: move admin to its own Cloudflare site, then a Publish button in admin.
+
+---
+
 ## 2026-12-16 — Hardening after review
 
 **Status:** DONE

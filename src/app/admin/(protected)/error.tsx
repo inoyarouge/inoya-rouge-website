@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 
-export default function ProductsError({
+export default function AdminError({
   error,
   reset,
 }: {
@@ -10,7 +10,7 @@ export default function ProductsError({
   reset: () => void
 }) {
   useEffect(() => {
-    console.error('Products page error')
+    console.error('Admin page error')
   }, [error])
 
   return (

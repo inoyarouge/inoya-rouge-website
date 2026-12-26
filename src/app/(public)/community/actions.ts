@@ -2,13 +2,9 @@
 
 import { headers } from 'next/headers'
 import { createServiceClient } from '@/lib/supabase/service'
-
-const RATE_LIMIT_MAX = 3
-const RATE_LIMIT_WINDOW_SECONDS = 60 * 60 // 1 hour
-// Strip Unicode bidi controls and zero-width chars used for spoofing.
-const INVISIBLE_CHARS = /[‪-‮⁦-⁩​-‏﻿]/g
-// Reject any HTML/XML-tag-like content as defense-in-depth on top of React escaping.
-const TAG_LIKE = /<[^>]+>/
+import {
+  parseStory, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_SECONDS, STORY_FAILED, STORY_LIMITED, type StoryResult,
+} from '@/lib/story'
 
 function getClientIp(headerStore: Headers): string {
   // Vercel sets x-real-ip from its trusted edge; prefer it over user-controllable XFF.
@@ -23,27 +19,13 @@ function getClientIp(headerStore: Headers): string {
   return 'unknown'
 }
 
-function sanitize(input: string): string {
-  return input.replace(INVISIBLE_CHARS, '').trim()
-}
-
-export async function submitTestimonial(formData: FormData): Promise<{ success: boolean; error?: string }> {
+export async function submitTestimonial(formData: FormData): Promise<StoryResult> {
   const headerStore = await headers()
   const ip = getClientIp(headerStore)
   const bucket = `testimonial:${ip}`
 
-  const name = sanitize(formData.get('name')?.toString() ?? '').slice(0, 100)
-  const emailRaw = sanitize(formData.get('email')?.toString() ?? '')
-  const email = emailRaw.length > 0 ? emailRaw.slice(0, 254) : null
-  const title = sanitize(formData.get('title')?.toString() ?? '').slice(0, 150)
-  const content = sanitize(formData.get('story')?.toString() ?? '').slice(0, 2000)
-
-  if (!name || !title || !content) {
-    return { success: false, error: 'Please fill in all required fields.' }
-  }
-  if (TAG_LIKE.test(name) || TAG_LIKE.test(title) || TAG_LIKE.test(content) || (email && TAG_LIKE.test(email))) {
-    return { success: false, error: 'HTML is not allowed in submissions.' }
-  }
+  const parsed = parseStory(formData)
+  if ('error' in parsed) return { success: false, error: parsed.error }
 
   // Writes go through the server-only client, after validation and the rate limit.
   let supabase: ReturnType<typeof createServiceClient>
@@ -51,7 +33,7 @@ export async function submitTestimonial(formData: FormData): Promise<{ success: 
     supabase = createServiceClient()
   } catch {
     console.error('submitTestimonial: service client not configured')
-    return { success: false, error: 'Submission failed. Please try again.' }
+    return { success: false, error: STORY_FAILED }
   }
 
   const { data: allowed, error: rlError } = await supabase.rpc('rate_limit_check_and_record', {
@@ -62,23 +44,17 @@ export async function submitTestimonial(formData: FormData): Promise<{ success: 
 
   if (rlError) {
     console.error('rate_limit_check_and_record error')
-    return { success: false, error: 'Submission failed. Please try again.' }
+    return { success: false, error: STORY_FAILED }
   }
   if (allowed === false) {
-    return { success: false, error: 'Please wait before submitting again.' }
+    return { success: false, error: STORY_LIMITED }
   }
 
-  const { error } = await supabase.from('testimonials').insert({
-    author_name: name,
-    author_email: email,
-    title,
-    content,
-    status: 'pending',
-  })
+  const { error } = await supabase.from('testimonials').insert(parsed.story)
 
   if (error) {
     console.error('submitTestimonial insert error')
-    return { success: false, error: 'Submission failed. Please try again.' }
+    return { success: false, error: STORY_FAILED }
   }
 
   return { success: true }
