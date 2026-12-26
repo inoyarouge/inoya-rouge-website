@@ -1,0 +1,54 @@
+# Rebuilds the shop and puts it live. Started by the Publish button in admin, or from the Actions tab.
+name: Publish site
+
+on:
+  workflow_dispatch:
+    inputs:
+      admin:
+        description: Also update the admin site (only needed after code changes)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One at a time, so an older build can never replace a newer one.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Resized photos only. Saved database answers must never carry over to the next build.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .next/cache/cloudflare-images
+          key: photos-${{ github.run_id }}
+          restore-keys: photos-
+      - run: npm run build:cloudflare
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: ${{ vars.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }}
+      - name: Put the shop live
+        run: npx --yes wrangler@4.177.0 pages deploy dist-cloudflare --project-name inoya-rouge --branch main --commit-dirty=true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Put admin live
+        if: inputs.admin
+        run: npx --yes wrangler@4.177.0 pages deploy dist-admin --project-name inoya-admin --branch main --commit-dirty=true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

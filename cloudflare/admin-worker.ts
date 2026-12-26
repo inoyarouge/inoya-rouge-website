@@ -1,12 +1,13 @@
-// Serves the ready-made admin pages on their own address. It never sees the login or any data:
-// the pages talk to Supabase directly, and the database rules decide what each user may do.
+// Serves the ready-made admin pages on their own address. The pages talk to Supabase directly, and
+// the database rules decide what each user may do. The worker itself only handles the Publish button.
+import { publish, type PublishEnv } from './publish'
 
 // Filled in by scripts/build-cloudflare.mjs.
 declare const SECURITY_HEADERS: Record<string, string>
 declare const SUPABASE_URL: string
 declare const PAGE_SCRIPTS: Record<string, string[]>
 
-type Env = { ASSETS: { fetch(input: Request | URL): Promise<Response> } }
+type Env = PublishEnv & { ASSETS: { fetch(input: Request | URL): Promise<Response> } }
 
 function reply(res: Response, pathname: string, extra: Record<string, string> = {}): Response {
   const csp = [
@@ -45,6 +46,7 @@ export default {
     const url = new URL(request.url)
     const { pathname } = url
 
+    if (pathname === '/api/publish') return reply(await publish(request, url, env), pathname)
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return reply(new Response('Method not allowed', { status: 405 }), pathname)
     }

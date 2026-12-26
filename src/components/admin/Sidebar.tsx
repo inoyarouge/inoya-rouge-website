@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { SITE_URL } from '@/lib/constants'
+import PublishButton from './PublishButton'
 import { MessageSquare, ShoppingBag, LogOut, Home, Menu, X, Layers, Tag } from 'lucide-react'
 
 export default function Sidebar({ pendingCount }: { pendingCount: number }) {
@@ -79,6 +80,8 @@ export default function Sidebar({ pendingCount }: { pendingCount: number }) {
       })}
       
       <div className="my-4 border-t border-gray-100"></div>
+
+      <PublishButton />
       
       <a
         href={SITE_URL}

@@ -1,3 +1,24 @@
+## 2026-12-26 — Publish button in admin
+
+**Status:** BUILT and tested locally, not switched on yet (branch `chore/cloudflare`)
+
+Admin edits are saved at once, but the shop is ready-made files, so they show only after a rebuild.
+- "Publish changes" in the admin sidebar asks the admin worker (`/api/publish`), which checks the login against
+  `admin_users` and starts `.github/workflows/publish.yml`. GitHub rebuilds the shop and uploads it to the
+  same Cloudflare project. The button shows progress and the last result.
+- The button stays hidden until `GITHUB_PUBLISH_TOKEN` is set on the admin's Cloudflare project.
+- A database error during the build now stops it (`src/lib/supabase/public.ts`). Before, pages treated it as "no
+  products", so an outage could have published an empty shop.
+- The build no longer reuses database answers saved by an earlier build.
+- Files: `cloudflare/admin-worker.ts`, `cloudflare/publish.ts`, `src/components/admin/PublishButton.tsx`,
+  `Sidebar.tsx`, `src/lib/supabase/public.ts`, `scripts/build-cloudflare.mjs`, `.github/workflows/publish.yml`.
+- Needs from the owner: a Cloudflare key and three settings in GitHub, a GitHub key in Cloudflare, and the
+  workflow on `main` (GitHub only starts workflows that exist there).
+- Tested with stand-in services: who may publish (visitor, non-admin, other site, admin), outages, the button's
+  states on desktop and phone. A build with a wrong database key stops and keeps the previous files.
+
+---
+
 ## 2026-12-24 — Admin on its own Cloudflare site
 
 **Status:** BUILT, tested locally, not deployed (branch `chore/cloudflare`)

@@ -21,13 +21,21 @@ process.env.NODE_ENV = 'production' // next.config.js loosens the security heade
 process.env.NEXT_PUBLIC_STATIC_SITE = '1'
 require('@next/env').loadEnvConfig(root)
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, '')
-if (!supabaseUrl) throw new Error('NEXT_PUBLIC_SUPABASE_URL is required')
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+if (!supabaseUrl || !anonKey) throw new Error('NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are required')
+// Database errors during the build are written here (src/lib/supabase/public.ts).
+const errorsFile = path.join(await fs.mkdtemp(path.join(os.tmpdir(), 'inoya-build-')), 'errors.txt')
+process.env.BUILD_ERRORS_FILE = errorsFile
 
 // Google Fonts sometimes sends one bad reply, which fails the whole build, so try again.
 for (let attempt = 1; ; attempt++) {
+  await fs.writeFile(errorsFile, '')
+  await fs.rm(path.join(root, '.next/cache/fetch-cache'), { recursive: true, force: true }) // Always read fresh data.
   const { status } = spawnSync(process.execPath, [require.resolve('next/dist/bin/next'), 'build'], { cwd: root, stdio: 'inherit' })
-  if (status === 0) break
-  if (attempt === 3) process.exit(status ?? 1)
+  const errors = await fs.readFile(errorsFile, 'utf8')
+  if (errors) console.error(`Could not read the database, so this build can't be used:\n${errors}`)
+  if (status === 0 && !errors) break
+  if (attempt === 3) process.exit(status || 1)
   console.log(`Build failed, trying again (${attempt + 1} of 3)`)
 }
 
@@ -183,7 +191,10 @@ await put('_headers', [
 await build({
   entryPoints: [path.join(root, 'cloudflare/admin-worker.ts')], outfile: path.join(adminOut, '_worker.js'),
   bundle: true, format: 'esm', target: 'es2022', minify: true,
-  define: { SECURITY_HEADERS: JSON.stringify(security), SUPABASE_URL: JSON.stringify(supabaseUrl), PAGE_SCRIPTS: JSON.stringify(adminScripts) },
+  define: {
+    SECURITY_HEADERS: JSON.stringify(security), SUPABASE_URL: JSON.stringify(supabaseUrl),
+    SUPABASE_ANON_KEY: JSON.stringify(anonKey), PAGE_SCRIPTS: JSON.stringify(adminScripts),
+  },
 })
 const logo = 'images/logo/inoya-rouge-logo.png'
 await put(logo, await fs.readFile(path.join(root, 'public', logo)), adminOut)

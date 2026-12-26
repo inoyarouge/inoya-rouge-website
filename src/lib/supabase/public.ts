@@ -1,4 +1,21 @@
+import { appendFile } from 'node:fs/promises'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
+
+// Pages show "no products" when a query fails. That must never be built into the static site, so
+// its build script sets BUILD_ERRORS_FILE and stops if anything is written there.
+const strictFetch: typeof fetch = async (input, init) => {
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(input, init).catch((e: Error) => e)
+    if (res instanceof Response && res.ok) return res
+    if (attempt === 3) {
+      const { pathname } = new URL(input instanceof Request ? input.url : input)
+      await appendFile(process.env.BUILD_ERRORS_FILE!, `${pathname}: ${res instanceof Response ? res.status : res.message}\n`)
+      if (res instanceof Response) return res
+      throw res
+    }
+    await new Promise((r) => setTimeout(r, attempt * 1000))
+  }
+}
 
 /**
  * Cookieless Supabase client for PUBLIC, read-only data (products, variants,
@@ -21,6 +38,7 @@ export function createPublicClient() {
         persistSession: false,
         autoRefreshToken: false,
       },
+      ...(process.env.BUILD_ERRORS_FILE ? { global: { fetch: strictFetch } } : {}),
     },
   )
 }
