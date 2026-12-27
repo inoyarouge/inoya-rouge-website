@@ -22,6 +22,8 @@ The live shop is now ready-made files on Cloudflare, but the storefront was writ
   US prices, photos, no sideways scroll, no zoom on fields, cookie notice, country search and the WhatsApp message are all right.
 - Fixed from that check, in `BuyNowModal.tsx`: Safari drew the State box in its own grey style and cut off long names. It now looks like the
   other boxes, and City and State each get a full row on phones.
+- Known, not fixed: on a slow connection, a tap on "Buy now" in the first 4 to 6 seconds does nothing, because the page's code is still
+  loading; a second tap works. The live shop does the same.
 - Not tested yet: a real iPhone (its keyboard, Safari's moving bars, and the jump to the WhatsApp app).
 
 ### Launch steps (only when the user says the client has paid), in this order
