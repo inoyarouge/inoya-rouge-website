@@ -1,3 +1,17 @@
+## 2026-12-27 — Storefront on Cloudflare
+
+**Status:** IN PROGRESS (branch `feature/global-storefront`, not live)
+
+The live shop is now ready-made files on Cloudflare, but the storefront was written for Vercel. Plan, reviewed twice:
+- Merge `origin/main` into this branch (Cloudflare build, new admin), keeping overseas prices in the admin.
+- Country cookies move from `src/middleware.ts` into `src/lib/marketCookies.ts`, used by `cloudflare/worker.ts` too.
+- New products are saved switched off until their prices are in, so a dropped connection can't put one live without them.
+- Offers and the banner check their dates in the browser, because pages are only as fresh as the last Publish.
+- Hero files: right type and cache headers, and no needless resizing.
+- Then: tests here, a test link (after the user's OK), and the launch steps written down.
+
+---
+
 ## 2026-12-27 — TO DO LIST (start here)
 
 Two folders, one repo:
