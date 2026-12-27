@@ -109,7 +109,7 @@ export default function ContactClient({
                             transition={{ duration: 0.8, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
                             className="text-xl md:text-2xl font-sans font-light text-slate-800"
                         >
-                            We&apos;d love to hear from you.
+                            We&apos;d love to hear from you. Write to us any time.
                         </motion.p>
                         <motion.div
                             initial={{ opacity: 0, y: 20 }}
