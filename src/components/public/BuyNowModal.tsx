@@ -529,7 +529,7 @@ export default function BuyNowModal({
                 onChange={updateField('addressLine2')}
                 autoComplete="address-line2"
               />
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field
                   label="City"
                   value={form.city}
@@ -628,21 +628,31 @@ function SelectField({ label, value, onChange, error, placeholder, autoComplete,
   return (
     <label className="block">
       <span className="text-[12px] text-gray-600 mb-1.5 block uppercase tracking-wider">{label}</span>
-      <select
-        ref={selectRef}
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        autoComplete={autoComplete}
-        aria-invalid={!!error}
-        className={fieldCls(error)}
-      >
-        <option value="">{placeholder}</option>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+      <span className="relative block">
+        <select
+          ref={selectRef}
+          value={value}
+          onChange={e => onChange(e.target.value)}
+          autoComplete={autoComplete}
+          aria-invalid={!!error}
+          // Safari draws its own grey, rounded box unless appearance is off.
+          className={`${fieldCls(error)} appearance-none rounded-none pr-10 text-ellipsis`}
+        >
+          <option value="">{placeholder}</option>
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500"
+        >
+          <path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        </svg>
+      </span>
       {error && <span className="text-[11px] text-red-500 mt-1 block">{error}</span>}
     </label>
   )

@@ -1,7 +1,7 @@
 ## 2026-12-27 — Storefront on Cloudflare
 
 **Status:** Built, and on the test link https://storefront.inoya-rouge.pages.dev (branch `feature/global-storefront`). Not live.
-Next: the user tests the order form there on a real iPhone.
+Next: send the link to the client. Someone with an iPhone should place one test order on it.
 
 The live shop is now ready-made files on Cloudflare, but the storefront was written for Vercel.
 - `origin/main` merged into this branch: Cloudflare build and new admin, with the overseas prices kept in the admin.
@@ -18,7 +18,11 @@ The live shop is now ready-made files on Cloudflare, but the storefront was writ
 - Test link (2026-12-27): Cloudflare detects India on a first visit, orders and prices are right, reviews are refused on purpose, and search
   engines are told to ignore it. Anyone with the link can open it. To update it after a push to this branch, run "Preview storefront" on
   GitHub's Actions tab (or `gh workflow run preview-storefront.yml --ref main`). Add `?country=DE` to see it as another country.
-- Not tested yet: a real iPhone.
+- iPhone check (2026-12-27) in WebKit, Safari's engine, set up as an iPhone 13 and an iPhone SE, on the test link: India, Germany, UAE and
+  US prices, photos, no sideways scroll, no zoom on fields, cookie notice, country search and the WhatsApp message are all right.
+- Fixed from that check, in `BuyNowModal.tsx`: Safari drew the State box in its own grey style and cut off long names. It now looks like the
+  other boxes, and City and State each get a full row on phones.
+- Not tested yet: a real iPhone (its keyboard, Safari's moving bars, and the jump to the WhatsApp app).
 
 ### Launch steps (only when the user says the client has paid), in this order
 1. Have the client's answers (prices, delivery countries, lawyer's check of the cookie wording). Confirm the new admin address opens for
@@ -57,7 +61,8 @@ Two folders, one repo:
 4. ~~Storefront: cookie notice~~ DONE 2026-12-26: `CookieNotice.tsx` is `z-40`, below the order form.
 5. ~~Storefront: make it work on Cloudflare~~ DONE on this computer 2026-12-27 (entry above).
    - On the test link since 2026-12-27. Do not put it live until the user says the client has paid.
-6. **User tests the storefront order form on a real iPhone:** https://storefront.inoya-rouge.pages.dev (use mobile data if it doesn't open).
+6. **Someone with an iPhone places one test order** (the user has none; a friend or the client can): https://storefront.inoya-rouge.pages.dev
+   (use mobile data if it doesn't open). Everything else was checked in Safari's engine on 2026-12-27.
 
 ### Parked by the user (2026-12-26)
 - Admin two-step login and forgot-password. See the 2026-12-16 "To do later" entry.
