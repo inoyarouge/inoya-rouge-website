@@ -1,12 +1,24 @@
+## 2026-12-27 — Temporary publish test on the Contact page
+
+**Status:** TEST, to be reverted after the user has seen it
+
+- "Write to us any time." added after "We'd love to hear from you." to show a change going live through "Publish site".
+- Files: `src/app/(public)/contact/ContactClient.tsx`. Next: revert that commit and publish again.
+
+---
+
 ## 2026-12-27 — Publish button: switching it on
 
-**Status:** IN PROGRESS (branch `chore/cloudflare`, merged straight into `main`)
+**Status:** SET UP 2026-12-27, waiting for a test of the button with an admin login. Merged straight into `main`.
 
 - A failed publish no longer says "the shop hasn't changed": the live check runs after the upload, so the shop may have changed.
-- Order: protect `main`; limit GitHub's existing `Production` environment to `main` before adding the Cloudflare keys;
-  three `NEXT_PUBLIC_…` repo variables; merge; first publish; practise the undo; key for the button.
+- Done: GitHub's `Production` environment is limited to `main` and holds the Cloudflare keys; the three `NEXT_PUBLIC_…` repo
+  variables are set; the first publish is live (all pages and photos load, text unchanged); the button's key is saved in `inoya-admin`.
+- The button's GitHub key expires 2027-12-26. The button stops working then until a new key is saved.
+- Not done: `main` has no branch rule (the user wants direct merges, no pull requests); undo not practised.
+  Version live before the first publish: Cloudflare deployment `462bbc10`.
 - Only the `inoyarouge` account can change the repo's settings.
-- Undoing a bad release: disable the "Publish site" workflow, roll back in Cloudflare, revert on `main` by pull request (or fix the
+- Undoing a bad release: disable the "Publish site" workflow, roll back in Cloudflare, revert on `main` (or fix the
   data in admin), re-enable, start a new run. A rollback alone is undone by the next Publish.
 - Never use "Re-run jobs" on GitHub: it can upload an older build. Start a new run.
 - Offers with a future start date appear on product pages only after a Publish on or after that date.
