@@ -1,18 +1,20 @@
-## 2026-12-26 — TO DO LIST (start here)
+## 2026-12-27 — TO DO LIST (start here)
 
 Two folders, one repo:
 - `Inoya rouge` (this one), branch `feature/global-storefront`: the new storefront. Not live.
 - `../inoya-cloudflare`, branch `chore/cloudflare`: the live shop (www.inoya.in) and the new admin. Its own `UPDATES.md`
-  has the details. Last commit `e21235f`, pushed.
+  has the details. Merged into `main` on 2026-12-27; the live shop is now built from `main`.
 
 ### Can be done now, in this order
 1. ~~Publish button, code part~~ DONE 2026-12-26: `/admin` stays on the Netlify admin until `admin.inoya.in` works
    (`scripts/build-cloudflare.mjs`).
-2. **Publish button, switch it on.** Reviewed and tightened 2026-12-26. Follow the numbered steps in the "Publish button in admin"
-   entry of `../inoya-cloudflare/UPDATES.md`, in that order, and ask the user before each one.
-   - Needs access to the `inoyarouge` GitHub account's settings. If GitHub asks for the client's code, move this to the waiting list.
-   - After the merge, `main` means "live": keep this storefront off `main` until launch.
-3. **User tests the new admin** at `https://inoya-admin.pages.dev/admin/login` on a phone with mobile data, not Wi-Fi.
+2. ~~Publish button~~ DONE 2026-12-27: works in the new admin, edits are live in about 2 minutes. See `../inoya-cloudflare/UPDATES.md`.
+   - `main` now means "live": keep this storefront off `main` until launch.
+3. ~~Test the new admin~~ DONE 2026-12-27 in Chrome on this computer, from edit to live shop and back.
+   - **Next for the admin:** ask the client if `https://inoya-admin.pages.dev/admin/login` opens for them. If it does, point
+     `www.inoya.in/admin` to it (`ADMIN_ORIGIN` in `scripts/build-cloudflare.mjs`); `admin.inoya.in` can then wait. Until then the
+     client uses the old Netlify admin, and what they save there reaches the shop only after a Publish in the new admin.
+   - Delete the four "TEST please delete" reviews under Testimonials.
 4. ~~Storefront: cookie notice~~ DONE 2026-12-26: `CookieNotice.tsx` is `z-40`, below the order form.
 5. **Storefront: make it work on Cloudflare** (the biggest job; plan it first). The live site is ready-made files, while the storefront
    sets country and prices in `src/middleware.ts` from `x-vercel-ip-country`, which only Vercel sends. Turn off `?market=xx` for
@@ -34,7 +36,10 @@ Two folders, one repo:
 - **Answers:** the pricing rules, which countries they deliver to, a lawyer's check of the cookie wording (`country-selector-plan.md`).
 
 ### Good to know
-- Some internet connections block `inoya-admin.pages.dev`. A failed check does not mean the site is down.
+- Some internet connections block `inoya-admin.pages.dev`. A failed check does not mean the site is down: on this computer
+  command-line checks are blocked, but Chrome opens it.
+- The build says one photo is missing from storage. Shoppers never see it: it is in the old `image_url` field of Velvet Lumière,
+  Berry Plum Mood, and the shop uses the gallery photos. Nothing to upload.
 - For each update, first say what happens if we don't do it and if we do.
 
 ---
