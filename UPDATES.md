@@ -1,6 +1,6 @@
 ## 2026-12-27 — Test link for the new storefront
 
-**Status:** IN PROGRESS. The live shop does not change.
+**Status:** DONE 2026-12-27, tested on the link. The live shop did not change.
 
 - `.github/workflows/preview-storefront.yml`: started by hand from the Actions tab. Always builds `feature/global-storefront` and uploads it
   as a Cloudflare preview (`storefront.inoya-rouge.pages.dev`), never to www.inoya.in.
