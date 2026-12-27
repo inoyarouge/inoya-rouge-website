@@ -29,7 +29,7 @@ live in about 2 minutes, then undone the same way.
 
 ## 2026-12-26 — Publish button in admin
 
-**Status:** BUILT and tested locally, not switched on yet (branch `chore/cloudflare`)
+**Status:** DONE, switched on 2026-12-27 (see the entry above)
 
 Admin edits are saved at once, but the shop is ready-made files, so they show only after a rebuild.
 - "Publish changes" in the admin sidebar asks the admin worker (`/api/publish`), which checks the login against
