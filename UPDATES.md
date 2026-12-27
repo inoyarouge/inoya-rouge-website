@@ -9,7 +9,8 @@
 
 ## 2026-12-27 — Publish button: switching it on
 
-**Status:** SET UP 2026-12-27, waiting for a test of the button with an admin login. Merged straight into `main`.
+**Status:** DONE 2026-12-27. Merged straight into `main`. Tested in the real admin: edited a product, saved, pressed Publish; it was
+live in about 2 minutes, then undone the same way.
 
 - A failed publish no longer says "the shop hasn't changed": the live check runs after the upload, so the shop may have changed.
 - Done: GitHub's `Production` environment is limited to `main` and holds the Cloudflare keys; the three `NEXT_PUBLIC_…` repo
