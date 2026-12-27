@@ -89,7 +89,7 @@ export default function PublishButton() {
     message = error || 'Publishing can’t be reached right now. If this keeps happening, tell your developer.'
     isError = true
   } else if (status?.state === 'failed') {
-    message = 'The last publish failed, so the shop hasn’t changed. Try again, and tell your developer if it keeps failing.'
+    message = 'The last publish didn’t finish properly. Check the shop, then try again. If it keeps failing, tell your developer.'
     isError = true
   } else if (unpublished) message = 'You have saved changes that aren’t on the shop yet.'
   else if (status?.state === 'done' && from) {
