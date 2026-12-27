@@ -1,3 +1,16 @@
+## 2026-12-27 — Test link for the new storefront
+
+**Status:** IN PROGRESS. The live shop does not change.
+
+- `.github/workflows/preview-storefront.yml`: started by hand from the Actions tab. Always builds `feature/global-storefront` and uploads it
+  as a Cloudflare preview (`storefront.inoya-rouge.pages.dev`), never to www.inoya.in.
+- It stops before uploading if the preview has the database key, so test reviews can't reach the live database. Sending a review
+  there fails on purpose.
+- It only reads the saved photos, so nothing from it can end up in the next Publish. The admin's Publish button doesn't see these runs.
+- Delete the workflow and its deployments after launch.
+
+---
+
 ## 2026-12-27 — Temporary publish test on the Contact page
 
 **Status:** DONE, reverted the same day

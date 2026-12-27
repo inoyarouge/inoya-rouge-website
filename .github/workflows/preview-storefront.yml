@@ -1,0 +1,79 @@
+# Puts the unfinished storefront on a test link: storefront.inoya-rouge.pages.dev. Never changes the live shop.
+# Started by hand from the Actions tab. Delete this file after the storefront's launch.
+name: Preview storefront
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-storefront
+  cancel-in-progress: false
+
+jobs:
+  # Runs the project's packages, so it gets no keys.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: ${{ vars.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: feature/global-storefront
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Read only: photos made here must never reach the live shop's next Publish.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .next/cache/cloudflare-images
+          key: photos-preview
+          restore-keys: photos-
+      - run: npm run build:cloudflare
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: storefront
+          path: dist-cloudflare
+          retention-days: 3
+          if-no-files-found: error
+          overwrite: true
+
+  # Holds the Cloudflare keys, which the "production" environment only gives to runs on `main`.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: storefront
+          path: dist-cloudflare
+      - name: Stop if the test link could change the live shop or its database
+        run: |
+          node --input-type=module -e '
+            const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env
+            const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/pages/projects/inoya-rouge`, { headers: { Authorization: `Bearer ${token}` } })
+            const { result } = await res.json()
+            const stop = (why) => { console.log(`::error::${why}`); process.exit(1) }
+            if (!res.ok || !result?.deployment_configs?.preview) stop(`Could not read the Cloudflare project settings (${res.status})`)
+            if (result.production_branch !== "main") stop("The live shop is not on the main branch in Cloudflare")
+            if ("SUPABASE_SERVICE_ROLE_KEY" in (result.deployment_configs.preview.env_vars ?? {})) stop("Remove SUPABASE_SERVICE_ROLE_KEY from Preview in the Cloudflare project first")
+            console.log("The preview has no database key")
+          '
+      - name: Put the storefront on the test link
+        run: npx --yes wrangler@4.177.0 pages deploy dist-cloudflare --project-name inoya-rouge --branch storefront --commit-dirty=true
