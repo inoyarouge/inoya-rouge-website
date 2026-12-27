@@ -1,6 +1,7 @@
 ## 2026-12-27 — Storefront on Cloudflare
 
-**Status:** Built and tested on this computer (branch `feature/global-storefront`). Not live. Next: a test link, after the user's OK.
+**Status:** Built, and on the test link https://storefront.inoya-rouge.pages.dev (branch `feature/global-storefront`). Not live.
+Next: the user tests the order form there on a real iPhone.
 
 The live shop is now ready-made files on Cloudflare, but the storefront was written for Vercel.
 - `origin/main` merged into this branch: Cloudflare build and new admin, with the overseas prices kept in the admin.
@@ -14,7 +15,10 @@ The live shop is now ready-made files on Cloudflare, but the storefront was writ
   after their dates, and admin saving with a dropped connection (against a stand-in database).
 - Unexplained: React reported a page mismatch (#418) once, on a desktop visit with US prices. It didn't return in about 190 more loads here.
   Look out for it on the test link.
-- Not tested yet: Cloudflare's own country detection and a real iPhone (both need the test link).
+- Test link (2026-12-27): Cloudflare detects India on a first visit, orders and prices are right, reviews are refused on purpose, and search
+  engines are told to ignore it. Anyone with the link can open it. To update it after a push to this branch, run "Preview storefront" on
+  GitHub's Actions tab (or `gh workflow run preview-storefront.yml --ref main`). Add `?country=DE` to see it as another country.
+- Not tested yet: a real iPhone.
 
 ### Launch steps (only when the user says the client has paid), in this order
 1. Have the client's answers (prices, delivery countries, lawyer's check of the cookie wording). Confirm the new admin address opens for
@@ -26,7 +30,7 @@ The live shop is now ready-made files on Cloudflare, but the storefront was writ
    time, so changing it after the Publish does nothing.
 5. Merge into `main`, run "Publish site" with the admin box ticked, check the live shop.
 6. Switch off the old Netlify admin: it can still add products without overseas prices.
-7. Delete the preview workflow and its deployments, if the test link was made.
+7. Delete the preview workflow and its deployments.
 
 Undo: see "Undoing a bad release" in the 2026-12-27 "Publish button: switching it on" entry. No database change to reverse. After reverting the
 merge on `main`, a later relaunch must first revert that revert, or Git treats the storefront as already merged.
@@ -52,8 +56,8 @@ Two folders, one repo:
    - Delete the four "TEST please delete" reviews under Testimonials.
 4. ~~Storefront: cookie notice~~ DONE 2026-12-26: `CookieNotice.tsx` is `z-40`, below the order form.
 5. ~~Storefront: make it work on Cloudflare~~ DONE on this computer 2026-12-27 (entry above).
-   - **Next:** a test link on Cloudflare, after the user's OK. Do not put it live until the user says the client has paid.
-6. **User tests the storefront order form on a real iPhone** (needs the test link).
+   - On the test link since 2026-12-27. Do not put it live until the user says the client has paid.
+6. **User tests the storefront order form on a real iPhone:** https://storefront.inoya-rouge.pages.dev (use mobile data if it doesn't open).
 
 ### Parked by the user (2026-12-26)
 - Admin two-step login and forgot-password. See the 2026-12-16 "To do later" entry.
