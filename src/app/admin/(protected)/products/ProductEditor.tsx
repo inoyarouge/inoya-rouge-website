@@ -1,0 +1,71 @@
+'use client'
+
+import { useAdminData } from '@/lib/admin/refresh'
+import Link from 'next/link'
+import ProductForm from '@/components/admin/ProductForm'
+import VariantManager from '@/components/admin/VariantManager'
+import type { Collection } from '@/lib/types'
+import { PRODUCT_SELECT, normalizeProduct } from '@/lib/pricing'
+import { ArrowLeft } from 'lucide-react'
+
+// No id: the form for a new product.
+export default function ProductEditor({ id }: { id: string | null }) {
+  const isNew = id === null
+
+  const data = useAdminData(async (supabase) => {
+    const [productRes, collectionsRes] = await Promise.all([
+      isNew
+        ? null
+        : supabase
+            .from('products')
+            .select(PRODUCT_SELECT)
+            .eq('id', id)
+            .maybeSingle()
+            .throwOnError(),
+      supabase
+        .from('collections')
+        .select('*')
+        .order('category', { ascending: true })
+        .order('sort_order', { ascending: true })
+        .throwOnError(),
+    ])
+    const collections = collectionsRes.data as Collection[]
+    if (!productRes?.data) return { product: null, variants: [], collections }
+
+    // Admin sees every shade, including inactive ones.
+    const product = normalizeProduct(productRes.data, { activeVariantsOnly: false })
+    return { product, variants: product.variants ?? [], collections }
+  })
+  if (!data) return null
+  const { product, variants, collections } = data
+
+  return (
+    <div className="max-w-4xl mx-auto w-full">
+      <Link
+        href="/admin/products"
+        prefetch={false}
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors mb-6"
+      >
+        <ArrowLeft size={16} />
+        Back to Products
+      </Link>
+
+      <h1 className="text-3xl font-display text-gray-900 mb-8">
+        {isNew ? 'Add Product' : product ? `Edit: ${product.name}` : 'Product not found'}
+      </h1>
+
+      {(isNew || product) && <ProductForm product={product} collections={collections} />}
+
+      {product && (
+        <div className="mt-12">
+          <VariantManager
+            productId={product.id}
+            productBasePrice={product.base_price}
+            productMarketPrices={product.market_prices ?? []}
+            variants={variants}
+          />
+        </div>
+      )}
+    </div>
+  )
+}

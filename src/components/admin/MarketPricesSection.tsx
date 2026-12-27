@@ -36,7 +36,7 @@ export function initialMarketRows(rows: MarketPrice[] | undefined): MarketRowsIn
 }
 
 /**
- * Browser-side validation (Next.js hides Server Action error messages in production).
+ * Checks the rows before saving.
  * `inherited` = the product's rows, used to check a shade's flat discount against the
  * product MRP when the shade has no MRP override.
  */

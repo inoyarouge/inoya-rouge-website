@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { uploadVariantImage } from '@/app/admin/(protected)/products/actions'
+import { findUnreadablePhoto } from '@/lib/admin/photos'
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_SIZE = 5 * 1024 * 1024 // 5MB
@@ -33,6 +34,11 @@ export default function ImageUploader({
 
     if (file.size > MAX_SIZE) {
       setError('Image must be under 5MB.')
+      return
+    }
+
+    if (await findUnreadablePhoto([file])) {
+      setError('This photo could not be opened. Please choose another file.')
       return
     }
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import Link from 'next/link'
 import {
   DndContext,
@@ -105,7 +105,7 @@ function SortableProductRow({
       <td className="px-5 py-4">
         <div className="flex gap-2">
           <Link
-            href={`/admin/products/${p.id}`}
+            href={`/admin/products/edit?id=${p.id}`}
             prefetch={false}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
           >
@@ -179,10 +179,12 @@ function DragOverlayRow({ product }: { product: ProductRow }) {
 
 export default function ProductTable({ products }: { products: ProductRow[] }) {
   const [items, setItems] = useState(products)
+  useEffect(() => setItems(products), [products])
   const [activeId, setActiveId] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
   const [isReordering, startReorder] = useTransition()
+  const [error, setError] = useState<string | null>(null)
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -220,13 +222,23 @@ export default function ProductTable({ products }: { products: ProductRow[] }) {
   }
 
   function handleToggle(id: string, current: boolean) {
-    startTransition(() => toggleProductActive(id, !current))
+    setError(null)
+    startTransition(async () => {
+      try {
+        await toggleProductActive(id, !current)
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Failed to toggle product')
+      }
+    })
   }
 
   const activeProduct = activeId ? items.find((p) => p.id === activeId) : null
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-x-auto">
+      {error && (
+        <p role="alert" className="px-5 py-3 bg-red-50 border-b border-red-100 text-sm text-red-700">{error}</p>
+      )}
       {isReordering && (
         <div className="px-5 py-2 bg-blue-50 border-b border-blue-100 text-xs text-blue-700 flex items-center gap-2">
           <Loader2 size={12} className="animate-spin" />

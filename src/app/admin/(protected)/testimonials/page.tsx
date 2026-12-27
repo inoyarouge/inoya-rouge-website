@@ -1,19 +1,21 @@
-import { createClient } from '@/lib/supabase/server'
+'use client'
+
+import { useAdminData } from '@/lib/admin/refresh'
 import TestimonialTable from '@/components/admin/TestimonialTable'
 import type { Testimonial } from '@/lib/types'
+import TestimonialsLoading from './loading'
 
-export const dynamic = 'force-dynamic'
-export const revalidate = 0
-
-export default async function TestimonialsPage() {
-  const supabase = await createClient()
-  const { data } = await supabase
-    .from('testimonials')
-    .select('*')
-    .order('sort_order', { ascending: true })
-    .order('created_at', { ascending: false })
-
-  const testimonials: Testimonial[] = data ?? []
+export default function TestimonialsPage() {
+  const testimonials = useAdminData(async (supabase) => {
+    const { data } = await supabase
+      .from('testimonials')
+      .select('*')
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: false })
+      .throwOnError()
+    return data as Testimonial[]
+  })
+  if (!testimonials) return <TestimonialsLoading />
 
   return (
     <div className="max-w-5xl mx-auto w-full">

@@ -8,7 +8,7 @@ import ProductCard from '@/components/public/ProductCard'
 import PromotionBannerResolver from '@/components/public/PromotionBannerResolver'
 import TrustBadges from '@/components/public/TrustBadges'
 import type { Product, ProductVariant, Promotion, VariantImage } from '@/lib/types'
-import { PRODUCT_SELECT, normalizeProduct, isPromotionLive, promotionAppliesTo } from '@/lib/pricing'
+import { PRODUCT_SELECT, normalizeProduct, promotionAppliesTo } from '@/lib/pricing'
 
 // ISR: product pages are cached and served from the CDN, then revalidated in the
 // background every 5 minutes (so price/promotion edits show up without a redeploy)
@@ -148,10 +148,9 @@ export default async function ProductDetailPage({
 
   const product: Product = normalizeProduct(rawProduct)
 
-  const allPromotions = (promotionsRes.data ?? []) as Promotion[]
-  const activePromotions = allPromotions.filter(
-    (p) => isPromotionLive(p) && promotionAppliesTo(p, product),
-  )
+  // Start and end dates are checked in the browser (getAvailableOffers): this page is built
+  // ahead, so an offer can start or end after that.
+  const promotions = ((promotionsRes.data ?? []) as Promotion[]).filter((p) => promotionAppliesTo(p, product))
 
   return (
     <div>
@@ -159,7 +158,7 @@ export default async function ProductDetailPage({
       {/* Hero section with gradient background. The PDP description + accordion
           resolve per selected shade (with product-level fallback) inside ShadeSelector. */}
       <ProductBlur products={[product]}>
-        <ShadeSelector variants={product.variants ?? []} product={product} promotions={activePromotions} />
+        <ShadeSelector variants={product.variants ?? []} product={product} promotions={promotions} />
       </ProductBlur>
 
       {/* Related products */}

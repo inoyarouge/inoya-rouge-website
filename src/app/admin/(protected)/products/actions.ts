@@ -1,13 +1,11 @@
-'use server'
-
-import { createClient } from '@/lib/supabase/server'
-import { revalidatePath } from 'next/cache'
+import type { createClient } from '@/lib/supabase/client'
+import { revalidatePath } from '@/lib/admin/refresh'
 import { slugify } from '@/lib/slug'
 import { requireAdmin } from '@/lib/auth/requireAdmin'
 import { MARKETS, OVERSEAS_MARKETS, isOverseasMarket } from '@/lib/markets'
 import type { OverseasMarket } from '@/lib/types'
 
-type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>
+type SupabaseClient = ReturnType<typeof createClient>
 
 const ALLOWED_IMAGE_TYPES = {
   'image/jpeg': 'jpg',
@@ -67,7 +65,7 @@ function parseDiscount(formData: FormData): DiscountInput {
 }
 
 async function saveDiscount(
-  supabase: SupabaseServerClient,
+  supabase: SupabaseClient,
   target: { productId: string } | { variantId: string },
   input: DiscountInput,
 ) {
@@ -179,7 +177,7 @@ function parseMarketPrices(formData: FormData, required: boolean): MarketPriceIn
 
 /** A shade's flat discount without its own MRP must stay below the product's MRP. */
 async function assertShadeFlatDiscounts(
-  supabase: SupabaseServerClient,
+  supabase: SupabaseClient,
   productId: string,
   rows: MarketPriceInput[],
 ) {
@@ -198,7 +196,7 @@ async function assertShadeFlatDiscounts(
 }
 
 async function saveMarketPrices(
-  supabase: SupabaseServerClient,
+  supabase: SupabaseClient,
   target: { productId: string } | { variantId: string },
   rows: MarketPriceInput[],
 ) {
@@ -246,17 +244,22 @@ async function saveMarketPrices(
 
 /** Prices show on every storefront page (home, shop, categories, product pages). */
 function revalidateStorefront() {
-  revalidatePath('/', 'layout')
+  revalidatePath('/')
 }
 
 // --- Products ---
 
-export async function createProduct(formData: FormData) {
+/**
+ * Adds the product switched off, without its prices. updateProduct, called next with the same
+ * form, saves the prices and then switches it on. These are separate requests from the browser,
+ * so a dropped connection must never leave a product live without its overseas prices.
+ */
+export async function createProduct(formData: FormData): Promise<string> {
   const { supabase } = await requireAdmin()
 
   // Validate everything before any write, so a bad field never leaves a half-saved product.
-  const discount = parseDiscount(formData)
-  const marketPrices = parseMarketPrices(formData, true)
+  parseDiscount(formData)
+  parseMarketPrices(formData, true)
 
   const name = formData.get('name') as string
   const baseSlug = slugify(name) || 'product'
@@ -283,7 +286,7 @@ export async function createProduct(formData: FormData) {
       base_price: parseFloat(formData.get('base_price') as string),
       category: formData.get('category') as string,
       collection: (formData.get('collection') as string) || null,
-      is_active: formData.get('is_active') === 'true',
+      is_active: false,
       sort_order: parseInt(formData.get('sort_order') as string) || 0,
       about_product: (formData.get('about_product') as string) || null,
       what_makes_unique: (formData.get('what_makes_unique') as string) || null,
@@ -299,9 +302,6 @@ export async function createProduct(formData: FormData) {
     console.error('createProduct error:', error)
     throw new Error('Failed to create product')
   }
-
-  await saveDiscount(supabase, { productId: data.id }, discount)
-  await saveMarketPrices(supabase, { productId: data.id }, marketPrices)
 
   revalidateStorefront()
   return data.id
@@ -341,6 +341,10 @@ export async function updateProduct(id: string, formData: FormData) {
     n++
   }
 
+  // Before the product itself, which may switch it on.
+  await saveMarketPrices(supabase, { productId: id }, marketPrices)
+  await saveDiscount(supabase, { productId: id }, discount)
+
   const { error } = await supabase
     .from('products')
     .update({
@@ -365,9 +369,6 @@ export async function updateProduct(id: string, formData: FormData) {
     console.error('updateProduct error:', error)
     throw new Error('Failed to update product')
   }
-
-  await saveDiscount(supabase, { productId: id }, discount)
-  await saveMarketPrices(supabase, { productId: id }, marketPrices)
 
   // Covers the admin pages, every shop/category page and both old and new slug URLs.
   revalidateStorefront()
@@ -407,6 +408,16 @@ export async function deleteProduct(id: string) {
 
 export async function toggleProductActive(id: string, is_active: boolean) {
   const { supabase } = await requireAdmin()
+
+  if (is_active) {
+    // Without these, overseas shoppers would see the ₹ price.
+    const { data, error } = await supabase.from('market_prices').select('market').eq('product_id', id)
+    if (error) throw new Error('Failed to toggle product')
+    const missing = OVERSEAS_MARKETS.filter((m) => !data.some((r) => r.market === m))
+    if (missing.length > 0) {
+      throw new Error(`Add the international prices first (${missing.map((m) => MARKETS[m].label).join(', ')}). Open the product with Edit.`)
+    }
+  }
 
   const { error } = await supabase
     .from('products')
@@ -626,7 +637,7 @@ export async function uploadVariantImage(
 // --- Variant image gallery (multi-image per shade) ---
 
 async function syncVariantPrimaryImage(
-  supabase: SupabaseServerClient,
+  supabase: SupabaseClient,
   variantId: string,
 ) {
   const { data: primary } = await supabase

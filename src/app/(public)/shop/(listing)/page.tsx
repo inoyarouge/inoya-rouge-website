@@ -52,7 +52,6 @@ function ShopSkeleton() {
 }
 
 type Category = 'All' | 'Lips' | 'Eyes' | 'Face'
-const validCategories: Category[] = ['All', 'Lips', 'Eyes', 'Face']
 
 async function ShopDataWrapper({ initialCategory }: { initialCategory: Category }) {
   const supabase = createPublicClient()
@@ -81,24 +80,17 @@ async function ShopDataWrapper({ initialCategory }: { initialCategory: Category 
 
   return (
     <ProductBlur products={products}>
-      <ShopClient products={products} collections={collections} promotions={promotions} initialCategory={initialCategory} />
+      <ShopClient products={products} collections={collections} promotions={promotions} builtAt={Date.now()} initialCategory={initialCategory} />
     </ProductBlur>
   )
 }
 
-export default async function ShopPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ category?: string }>
-}) {
-  const params = await searchParams
-  const raw = params.category
-  const initialCategory: Category = validCategories.includes(raw as Category) ? (raw as Category) : 'All'
-
+// Old /shop?category=Lips links redirect to /shop/lips (next.config.js), so this page is static.
+export default function ShopPage() {
   return (
     <div>
       <Suspense fallback={<ShopSkeleton />}>
-        <ShopDataWrapper initialCategory={initialCategory} />
+        <ShopDataWrapper initialCategory="All" />
       </Suspense>
       <TrustBadges />
     </div>

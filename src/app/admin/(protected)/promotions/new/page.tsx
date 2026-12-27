@@ -2,9 +2,6 @@ import Link from 'next/link'
 import PromotionForm from '@/components/admin/PromotionForm'
 import { ArrowLeft } from 'lucide-react'
 
-export const dynamic = 'force-dynamic'
-export const revalidate = 0
-
 export default function NewPromotionPage() {
   return (
     <div className="max-w-3xl mx-auto w-full">

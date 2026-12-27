@@ -25,6 +25,8 @@ export default function ProductForm({
   const [isPending, startTransition] = useTransition()
 
   const [error, setError] = useState<string | null>(null)
+  // A new product that was added, but whose prices didn't save: Save finishes that one.
+  const [addedId, setAddedId] = useState<string | null>(null)
   const [name, setName] = useState(product?.name ?? '')
   const [description, setDescription] = useState(product?.description ?? '')
   const [basePrice, setBasePrice] = useState(product?.base_price?.toString() ?? '')
@@ -51,8 +53,6 @@ export default function ProductForm({
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
 
-    // Validate everything in the browser first: Next.js hides Server Action error
-    // messages in production builds, so server-side errors would only say "failed".
     const validationError =
       validateDiscountInput(discountEnabled, discountType, discountValue, discountStartsAt, discountEndsAt, parseFloat(basePrice)) ??
       validateMarketRows(marketRows, true)
@@ -86,8 +86,10 @@ export default function ProductForm({
     startTransition(async () => {
       try {
         if (isNew) {
-          const id = await createProduct(formData)
-          router.push(`/admin/products/${id}`)
+          const id = addedId ?? (await createProduct(formData))
+          setAddedId(id)
+          await updateProduct(id, formData)
+          router.push(`/admin/products/edit?id=${id}`)
         } else {
           await updateProduct(product.id, formData)
         }

@@ -15,6 +15,7 @@ import MarketPricesSection, {
   validateMarketRows,
 } from './MarketPricesSection'
 import { localInputToIso } from '@/lib/datetime'
+import { findUnreadablePhoto } from '@/lib/admin/photos'
 import { Loader2, Upload, X } from 'lucide-react'
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -75,8 +76,9 @@ export default function VariantForm({
     }
   }, [pendingPreviews])
 
-  function handlePendingFiles(e: React.ChangeEvent<HTMLInputElement>) {
-    const selected = Array.from(e.target.files ?? [])
+  async function handlePendingFiles(e: React.ChangeEvent<HTMLInputElement>) {
+    const input = e.target
+    const selected = Array.from(input.files ?? [])
     if (selected.length === 0) return
     setImageError('')
 
@@ -93,10 +95,17 @@ export default function VariantForm({
       }
     }
 
+    const unreadable = await findUnreadablePhoto(selected)
+    if (unreadable) {
+      setImageError(`"${unreadable}" could not be opened. Please choose another file.`)
+      input.value = ''
+      return
+    }
+
     const newPreviews = selected.map((f) => URL.createObjectURL(f))
     setPendingFiles((prev) => [...prev, ...selected])
     setPendingPreviews((prev) => [...prev, ...newPreviews])
-    e.target.value = ''
+    input.value = ''
   }
 
   function removePendingAt(index: number) {

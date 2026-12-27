@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { submitTestimonial } from '@/app/(public)/community/actions'
+import { submitStory } from '@/lib/submitStory'
 
 export default function CommunityStoryForm() {
   const [submitting, setSubmitting] = useState(false)
@@ -14,7 +14,7 @@ export default function CommunityStoryForm() {
     setSubmitting(true)
 
     const formData = new FormData(e.currentTarget)
-    const result = await submitTestimonial(formData)
+    const result = await submitStory(formData)
 
     setSubmitting(false)
 

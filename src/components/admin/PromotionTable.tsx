@@ -108,7 +108,7 @@ export default function PromotionTable({ promotions }: { promotions: Promotion[]
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
                     <Link
-                      href={`/admin/promotions/${p.id}`}
+                      href={`/admin/promotions/edit?id=${p.id}`}
                       prefetch={false}
                       className="p-1.5 text-gray-500 hover:text-[#720B0B]"
                       aria-label="Edit"

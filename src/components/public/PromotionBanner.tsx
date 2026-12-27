@@ -1,21 +1,23 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Promotion } from '@/lib/types'
 import { X } from 'lucide-react'
 import SmoothWavyCanvas from '@/components/SmoothWavyCanvas'
 
 type TimeLeft = { days: number; hours: number; minutes: number; seconds: number }
 
-function useCountdown(endsAt: string | null): TimeLeft | null {
+function useCountdown(endsAt: string | null, onEnd: () => void): TimeLeft | null {
   const [timeLeft, setTimeLeft] = useState<TimeLeft | null>(null)
+  const ended = useRef(onEnd)
+  useEffect(() => { ended.current = onEnd })
 
   useEffect(() => {
     if (!endsAt) return
     function tick() {
       const diff = new Date(endsAt!).getTime() - Date.now()
       if (diff <= 0) {
-        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 })
+        ended.current()
         return
       }
       setTimeLeft({
@@ -47,13 +49,13 @@ function CountdownLabel({ timeLeft }: { timeLeft: TimeLeft }) {
   )
 }
 
-export default function PromotionBanner({ promotion }: { promotion: Promotion }) {
+export default function PromotionBanner({ promotion, onEnd }: { promotion: Promotion; onEnd: () => void }) {
   // Visible by default so the banner is present on first paint. Starting dismissed made it
-  // pop in after hydration and push the whole page down ~36px on every load. The resolver
+  // pop in after hydration and push the whole page down ~36px on every load. PromotionBannerClient
   // only renders this when an active promotion exists, so default-visible is correct; the
   // effect below only hides it for someone who already dismissed it this session.
   const [dismissed, setDismissed] = useState(false)
-  const timeLeft = useCountdown(promotion.ends_at)
+  const timeLeft = useCountdown(promotion.ends_at, onEnd)
 
   useEffect(() => {
     const key = `promo_dismissed:${promotion.id}`

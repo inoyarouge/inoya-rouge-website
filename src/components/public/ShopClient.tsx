@@ -58,11 +58,14 @@ export default function ShopClient({
   products,
   collections,
   promotions = [],
+  builtAt,
   initialCategory = 'All',
 }: {
   products: Product[]
   collections: Collection[]
   promotions?: Promotion[]
+  /** When the server rendered the page (ms). */
+  builtAt: number
   initialCategory?: Category
 }) {
   const [activeCategory, setActiveCategory] = useState<Category>(initialCategory)
@@ -129,6 +132,7 @@ export default function ShopClient({
     <>
       <PromotionBannerClient
         promotions={promotions}
+        builtAt={builtAt}
         category={activeCategory === 'All' ? null : activeCategory}
       />
       {/* ── Hero Banner ── */}

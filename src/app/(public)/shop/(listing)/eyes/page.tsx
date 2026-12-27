@@ -69,7 +69,7 @@ async function ShopDataWrapper() {
 
   return (
     <ProductBlur products={products}>
-      <ShopClient products={products} collections={collections} promotions={promotions} initialCategory="Eyes" />
+      <ShopClient products={products} collections={collections} promotions={promotions} builtAt={Date.now()} initialCategory="Eyes" />
     </ProductBlur>
   )
 }

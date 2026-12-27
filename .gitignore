@@ -14,3 +14,9 @@ node_modules/
 CLAUDE.md
 UPDATES.md
 
+
+# Cloudflare build output and local state
+dist-cloudflare/
+dist-admin/
+.wrangler/
+.open-next/

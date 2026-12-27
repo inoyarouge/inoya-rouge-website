@@ -1,5 +1,6 @@
-export const dynamic = 'force-dynamic'
-export const revalidate = 0
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = { title: 'Admin | Inoya Rouge', robots: { index: false, follow: false } }
 
 export default function AdminLayout({
   children,

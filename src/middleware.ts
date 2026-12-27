@@ -1,15 +1,7 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import {
-  COUNTRY_COOKIE,
-  MARKET_CHOICE_COOKIE,
-  MARKET_COOKIE,
-  MARKET_COOKIE_MAX_AGE,
-  choiceToMarket,
-  countryToMarket,
-  isCountryCode,
-  isMarketChoice,
-} from '@/lib/markets'
+import { MARKET_COOKIE_MAX_AGE } from '@/lib/markets'
+import { marketCookieChanges } from '@/lib/marketCookies'
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
@@ -20,48 +12,22 @@ export async function middleware(request: NextRequest) {
 }
 
 /**
- * Public pages: work out the visitor's market (their own choice, then the country Vercel
- * detects) and store it in a cookie that the inline head script reads before first paint
- * (src/app/layout.tsx). No DB call and no per-country rendering, so pages stay CDN-cached.
- * Country unknown: no market cookie, and the page shows US dollars.
+ * Public pages: country cookies. Only the Next.js server runs this (npm run dev / start); on the
+ * live site the ready-made pages get theirs from cloudflare/worker.ts.
  */
 function setMarketCookies(request: NextRequest) {
   const response = NextResponse.next()
   const secure = request.nextUrl.protocol === 'https:'
-  const cookieOpts = { path: '/', sameSite: 'lax' as const, secure, maxAge: MARKET_COOKIE_MAX_AGE }
-  const cookie = (name: string) => request.cookies.get(name)?.value
-
-  const saved = cookie(MARKET_CHOICE_COOKIE)
-  let choice = isMarketChoice(saved) ? saved : null
-  // Safari drops cookies written by page scripts after 7 days, so send the choice again from
-  // here. Full page loads only: a late reply to an in-site navigation could undo a choice
-  // made while it was loading.
-  let sendChoice = choice !== null && request.headers.get('sec-fetch-dest') === 'document'
-
-  // QA only: ?market=xx makes the choice on dev/preview builds (?market=clear forgets it).
-  if (process.env.VERCEL_ENV !== 'production') {
-    const q = request.nextUrl.searchParams.get('market')
-    if (q === 'clear') {
-      choice = null
-      sendChoice = false
-      response.cookies.delete(MARKET_CHOICE_COOKIE)
-    } else if (isMarketChoice(q)) {
-      choice = q
-      sendChoice = true
-    }
+  const changes = marketCookieChanges({
+    cookie: (name) => request.cookies.get(name)?.value,
+    detected: request.headers.get('x-vercel-ip-country'),
+    resendChoice: request.headers.get('sec-fetch-dest') === 'document',
+    testChoice: process.env.VERCEL_ENV === 'production' ? null : request.nextUrl.searchParams.get('market'),
+  })
+  for (const { name, value } of changes) {
+    if (value === null) response.cookies.delete(name)
+    else response.cookies.set(name, value, { path: '/', sameSite: 'lax', secure, maxAge: MARKET_COOKIE_MAX_AGE })
   }
-  if (choice && sendChoice) response.cookies.set(MARKET_CHOICE_COOKIE, choice, cookieOpts)
-
-  // A visit that can't be located keeps the last country detected.
-  const detected = request.headers.get('x-vercel-ip-country')?.toUpperCase()
-  const last = cookie(COUNTRY_COOKIE)
-  const country = isCountryCode(detected) ? detected : isCountryCode(last) ? last : null
-  if (country && country !== last) response.cookies.set(COUNTRY_COOKIE, country, cookieOpts)
-
-  const market = choice ? choiceToMarket(choice) : country ? countryToMarket(country) : null
-  const current = cookie(MARKET_COOKIE)
-  if (market && market !== current) response.cookies.set(MARKET_COOKIE, market, cookieOpts)
-  else if (!market && current) response.cookies.delete(MARKET_COOKIE)
   return response
 }
 

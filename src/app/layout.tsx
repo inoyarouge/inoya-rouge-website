@@ -4,6 +4,7 @@ import '@/styles/globals.css'
 import SmoothScrollGate from '@/components/providers/SmoothScrollGate'
 import { SITE_URL } from '@/lib/constants'
 import { MARKET_BOOT_SCRIPT } from '@/lib/marketBoot'
+import { WEBP_FALLBACK } from '@/lib/staticImagePath'
 
 const playfair = Playfair_Display({
   subsets: ['latin'],
@@ -74,6 +75,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: MARKET_BOOT_SCRIPT }} />
       </head>
       <body className={`${playfair.variable} ${inter.variable} font-sans antialiased bg-cream text-gray-900`}>
+        {process.env.NEXT_PUBLIC_STATIC_SITE === '1' && <script dangerouslySetInnerHTML={{ __html: WEBP_FALLBACK }} />}
         <SmoothScrollGate>{children}</SmoothScrollGate>
       </body>
     </html>

@@ -1,20 +1,19 @@
-import { createClient } from '@/lib/supabase/server'
+'use client'
+
+import { useAdminData } from '@/lib/admin/refresh'
 import PromotionTable from '@/components/admin/PromotionTable'
 import type { Promotion } from '@/lib/types'
 import { Plus } from 'lucide-react'
 
-export const dynamic = 'force-dynamic'
-export const revalidate = 0
-
-export default async function PromotionsPage() {
-  const supabase = await createClient()
-
-  const { data } = await supabase
-    .from('promotions')
-    .select('*')
-    .order('created_at', { ascending: false })
-
-  const promotions = (data ?? []) as Promotion[]
+export default function PromotionsPage() {
+  const promotions = useAdminData(async (supabase) => {
+    const { data } = await supabase
+      .from('promotions')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .throwOnError()
+    return data as Promotion[]
+  })
 
   return (
     <div className="max-w-5xl mx-auto w-full">
@@ -33,7 +32,7 @@ export default async function PromotionsPage() {
           New Promotion
         </a>
       </div>
-      <PromotionTable promotions={promotions} />
+      {promotions && <PromotionTable promotions={promotions} />}
     </div>
   )
 }
