@@ -1,9 +1,9 @@
 ## 2026-12-27 — Temporary publish test on the Contact page
 
-**Status:** TEST, to be reverted after the user has seen it
+**Status:** DONE, reverted the same day
 
 - "Write to us any time." added after "We'd love to hear from you." to show a change going live through "Publish site".
-- Files: `src/app/(public)/contact/ContactClient.tsx`. Next: revert that commit and publish again.
+- Files: `src/app/(public)/contact/ContactClient.tsx`.
 
 ---
 
