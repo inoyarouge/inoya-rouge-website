@@ -1,11 +1,16 @@
 ## 2027-01-01 — admin.inoya.in
 
-**Status:** IN PROGRESS
+**Status:** DONE, live. `www.inoya.in/admin` goes to https://admin.inoya.in.
 
 - `admin.inoya.in` is added to the `inoya-admin` Pages project in Cloudflare, which also makes its DNS record.
 - `ADMIN_ORIGIN` in `scripts/build-cloudflare.mjs` changes to `https://admin.inoya.in`, so `www.inoya.in/admin` goes there after a Publish.
 - `inoya-admin.pages.dev` keeps working. Everyone logs in once more at the new address.
 - Files: `scripts/build-cloudflare.mjs`.
+- Checked after the Publish (GitHub run 53023354014): `/admin` and `/admin/products` on www forward to the new address, its login page opens, and
+  the shop and `inoya.in/shop` still work.
+- Not tested: logging in, saving and pressing Publish at the new address.
+- **Next:** give the client the new address. Then the "Buy now" tap that does nothing while a slow page is loading.
+- To undo: put `https://inoya-admin.pages.dev` back in `ADMIN_ORIGIN` and publish.
 
 ---
 
@@ -22,7 +27,7 @@
 - Once active, `inoya.in` was connected to the `inoya-rouge` Pages project. That replaced the two A records with a CNAME.
 - DNS records are now edited in Cloudflare, not GoDaddy.
 - Not tested: a real email to and from an `@inoya.in` address.
-- **Next:** `admin.inoya.in` (add it to the `inoya-admin` Pages project; Cloudflare can create the DNS record itself).
+- ~~Next: `admin.inoya.in`.~~ DONE 2027-01-01, see above.
 - To undo: put the two old nameservers back at GoDaddy (its records are listed above and in the 2026-12-27 to-do list).
 
 ---
