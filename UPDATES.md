@@ -1,14 +1,18 @@
 ## 2026-12-31 — Storefront launch
 
-**Status:** IN PROGRESS
+**Status:** DONE, live on www.inoya.in
 
 The client has paid and confirmed the overseas prices, delivery countries and cookie wording. The new admin opens for them.
+- `feature/global-storefront` is merged into `main` (`2cb8143`) and published, shop and admin.
 - `www.inoya.in/admin` goes to the new admin (`https://inoya-admin.pages.dev`) instead of Netlify: `ADMIN_ORIGIN` in
   `scripts/build-cloudflare.mjs`.
-- All 3 products have their US, Europe, South Africa and UAE prices in the live database.
-- Next: merge into `main`, run "Publish site" with the admin box ticked, check the live shop. Then switch off the old Netlify
-  admin and delete the preview workflow.
-- To undo, see "Launch steps" in the 2026-12-27 "Storefront on Cloudflare" entry.
+- Checked on the live shop: every page loads; in Chrome, prices in all five markets, the country menu, an offer, and a pretend order to Germany up
+  to the WhatsApp message (not sent). `/admin` shows the new login page.
+- The preview workflow is deleted. Its last upload stays at https://storefront.inoya-rouge.pages.dev until deleted in Cloudflare.
+- Not tested: a real iPhone, and saving in the admin after this publish.
+- **Next:** switch off the old Netlify admin (it can still add products without overseas prices), delete the old preview
+  deployments in Cloudflare, connect `admin.inoya.in`.
+- To undo: "Launch steps" in the 2026-12-27 "Storefront on Cloudflare" entry. Live before this: GitHub run 52241214579 (`d2cd0b1`).
 
 ---
 
@@ -24,7 +28,7 @@ The client has paid and confirmed the overseas prices, delivery countries and co
 
 ## 2026-12-27 — Storefront on Cloudflare
 
-**Status:** Built, and on the test link https://storefront.inoya-rouge.pages.dev (branch `feature/global-storefront`). Not live.
+**Status:** Built, and on the test link https://storefront.inoya-rouge.pages.dev (branch `feature/global-storefront`). Launched 2026-12-31, see above.
 Next: send the link to the client. Someone with an iPhone should place one test order on it.
 
 The live shop is now ready-made files on Cloudflare, but the storefront was written for Vercel.
