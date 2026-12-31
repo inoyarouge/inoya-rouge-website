@@ -1,6 +1,6 @@
 ## 2027-01-01 — Early taps on "Buy now"
 
-**Status:** Built and tested; approved by the user and being published 2027-01-01.
+**Status:** DONE, live on www.inoya.in (GitHub run 53038783839).
 
 On a slow connection, taps on "Buy now" in the first 4 to 6 seconds were lost, because the page's code was still loading.
 - `src/lib/earlyTaps.ts` (new): a small script in the page's head remembers taps on Buy now, a shade or "+" until the page is ready.
@@ -14,6 +14,10 @@ On a slow connection, taps on "Buy now" in the first 4 to 6 seconds were lost, b
 - Not tested: a real iPhone, and returning to a page the browser kept in memory (only the event for it).
 - Found, not from this change: `next dev` sometimes answers product pages with a 500, "Maximum call stack size exceeded". The untouched code
   does it too. The live shop is ready-made files, so shoppers don't get it.
+- Checked on the live shop after the publish, with no order sent: early taps, shade, quantity line, repeated taps, keyboard, slow 4G.
+- Found, not from this change: Cloudflare adds its own analytics script (`static.cloudflareinsights.com`) to every page. Our security rules
+  block it, so it does nothing except log a console error. Turn off Web Analytics for the site in Cloudflare; the cookie notice says "No tracking".
+- To undo: revert `8eeadaf` and publish.
 - Found, not from this change: "Read more" appears when the page is ready and moves everything under it down 24 pixels.
 
 ---
