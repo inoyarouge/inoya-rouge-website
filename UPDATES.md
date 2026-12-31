@@ -10,8 +10,11 @@ The client has paid and confirmed the overseas prices, delivery countries and co
   to the WhatsApp message (not sent). `/admin` shows the new login page.
 - The preview workflow is deleted. Its last upload stays at https://storefront.inoya-rouge.pages.dev until deleted in Cloudflare.
 - Not tested: a real iPhone, and saving in the admin after this publish.
-- **Next:** switch off the old Netlify admin (it can still add products without overseas prices), delete the old preview
-  deployments in Cloudflare, connect `admin.inoya.in`.
+- Clean-up, same day: the old Netlify site (shop copy and admin) is disabled, not deleted. To switch it back on:
+  `netlify api enableSite` with its site id, from `../inoya-netlify`. The four "TEST please delete" reviews are deleted.
+- The old Vercel project is untouched: its deployments no longer open, and it still lists `www.inoya.in` as its address.
+- **Next:** delete the old preview deployments in the Cloudflare dashboard (project `inoya-rouge`), connect `admin.inoya.in`, fix links
+  without www.
 - To undo: "Launch steps" in the 2026-12-27 "Storefront on Cloudflare" entry. Live before this: GitHub run 52241214579 (`d2cd0b1`).
 
 ---
@@ -87,7 +90,7 @@ Two folders, one repo:
    - **Next for the admin:** ask the client if `https://inoya-admin.pages.dev/admin/login` opens for them. If it does, point
      `www.inoya.in/admin` to it (`ADMIN_ORIGIN` in `scripts/build-cloudflare.mjs`); `admin.inoya.in` can then wait. Until then the
      client uses the old Netlify admin, and what they save there reaches the shop only after a Publish in the new admin.
-   - Delete the four "TEST please delete" reviews under Testimonials.
+   - ~~Delete the four "TEST please delete" reviews under Testimonials.~~ DONE 2026-12-31.
 4. ~~Storefront: cookie notice~~ DONE 2026-12-26: `CookieNotice.tsx` is `z-40`, below the order form.
 5. ~~Storefront: make it work on Cloudflare~~ DONE on this computer 2026-12-27 (entry above).
    - On the test link since 2026-12-27. Do not put it live until the user says the client has paid.
