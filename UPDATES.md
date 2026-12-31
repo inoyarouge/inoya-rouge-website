@@ -8,13 +8,12 @@ The client has paid and confirmed the overseas prices, delivery countries and co
   `scripts/build-cloudflare.mjs`.
 - Checked on the live shop: every page loads; in Chrome, prices in all five markets, the country menu, an offer, and a pretend order to Germany up
   to the WhatsApp message (not sent). `/admin` shows the new login page.
-- The preview workflow is deleted. Its last upload stays at https://storefront.inoya-rouge.pages.dev until deleted in Cloudflare.
+- The preview workflow and its three Cloudflare deployments are deleted; https://storefront.inoya-rouge.pages.dev gives a 404.
 - Not tested: a real iPhone, and saving in the admin after this publish.
 - Clean-up, same day: the old Netlify site (shop copy and admin) is disabled, not deleted. To switch it back on:
   `netlify api enableSite` with its site id, from `../inoya-netlify`. The four "TEST please delete" reviews are deleted.
 - The old Vercel project is untouched: its deployments no longer open, and it still lists `www.inoya.in` as its address.
-- **Next:** delete the old preview deployments in the Cloudflare dashboard (project `inoya-rouge`), connect `admin.inoya.in`, fix links
-  without www.
+- **Next:** connect `admin.inoya.in` and fix links without www (both need the client for GoDaddy).
 - To undo: "Launch steps" in the 2026-12-27 "Storefront on Cloudflare" entry. Live before this: GitHub run 52241214579 (`d2cd0b1`).
 
 ---
