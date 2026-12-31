@@ -1,3 +1,32 @@
+## 2027-01-01 — admin.inoya.in
+
+**Status:** IN PROGRESS
+
+- `admin.inoya.in` is added to the `inoya-admin` Pages project in Cloudflare, which also makes its DNS record.
+- `ADMIN_ORIGIN` in `scripts/build-cloudflare.mjs` changes to `https://admin.inoya.in`, so `www.inoya.in/admin` goes there after a Publish.
+- `inoya-admin.pages.dev` keeps working. Everyone logs in once more at the new address.
+- Files: `scripts/build-cloudflare.mjs`.
+
+---
+
+## 2026-12-31 — inoya.in moved to Cloudflare's nameservers
+
+**Status:** DONE. Links without www now forward to the same page on www.inoya.in.
+
+- GoDaddy: `ns75`/`ns76.domaincontrol.com` replaced by `demi.ns.cloudflare.com` and `skip.ns.cloudflare.com`. The registry shows the new ones.
+- Before the switch, all email records and `www` were compared in both dashboards and matched. DNSSEC is off.
+- Added in Cloudflare DNS: GoDaddy's two A records for `inoya.in` (`15.197.225.128`, `3.33.251.168`, DNS only), as a stopgap.
+- `www.inoya.in` answered at every check. Plain `inoya.in` gave a 404 for a while, because GoDaddy's forwarding stopped.
+- Cloudflare refuses to connect `inoya.in` to the Pages project until the domain is active, so that could not be done first.
+- DNS lookups (`nslookup`) on this network are intercepted, even when sent to a named server. Use DNS over HTTPS or the dashboards instead.
+- Once active, `inoya.in` was connected to the `inoya-rouge` Pages project. That replaced the two A records with a CNAME.
+- DNS records are now edited in Cloudflare, not GoDaddy.
+- Not tested: a real email to and from an `@inoya.in` address.
+- **Next:** `admin.inoya.in` (add it to the `inoya-admin` Pages project; Cloudflare can create the DNS record itself).
+- To undo: put the two old nameservers back at GoDaddy (its records are listed above and in the 2026-12-27 to-do list).
+
+---
+
 ## 2026-12-31 — Storefront launch
 
 **Status:** DONE, live on www.inoya.in
