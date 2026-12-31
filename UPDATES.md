@@ -1,3 +1,13 @@
+## 2026-12-28 — "India" added to the manufacturer address
+
+**Status:** DONE, live on www.inoya.in
+
+- "Something Extra" on all 3 products: "Palghar, Maharashtra – 401208" becomes "Palghar, Maharashtra, India – 401208".
+- Changed in the live database (`products.additional_info`), not in code. No shade has its own version of this text.
+- Published the same day; all 3 live product pages checked. The storefront test link was refreshed too and shows it.
+
+---
+
 ## 2026-12-27 — Storefront on Cloudflare
 
 **Status:** Built, and on the test link https://storefront.inoya-rouge.pages.dev (branch `feature/global-storefront`). Not live.
