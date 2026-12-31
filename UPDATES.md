@@ -1,3 +1,17 @@
+## 2026-12-31 — Storefront launch
+
+**Status:** IN PROGRESS
+
+The client has paid and confirmed the overseas prices, delivery countries and cookie wording. The new admin opens for them.
+- `www.inoya.in/admin` goes to the new admin (`https://inoya-admin.pages.dev`) instead of Netlify: `ADMIN_ORIGIN` in
+  `scripts/build-cloudflare.mjs`.
+- All 3 products have their US, Europe, South Africa and UAE prices in the live database.
+- Next: merge into `main`, run "Publish site" with the admin box ticked, check the live shop. Then switch off the old Netlify
+  admin and delete the preview workflow.
+- To undo, see "Launch steps" in the 2026-12-27 "Storefront on Cloudflare" entry.
+
+---
+
 ## 2026-12-28 — "India" added to the manufacturer address
 
 **Status:** DONE, live on www.inoya.in
@@ -96,6 +110,16 @@ Two folders, one repo:
 - The build says one photo is missing from storage. Shoppers never see it: it is in the old `image_url` field of Velvet Lumière,
   Berry Plum Mood, and the shop uses the gallery photos. Nothing to upload.
 - For each update, first say what happens if we don't do it and if we do.
+## 2026-12-27 — Test link for the new storefront
+
+**Status:** DONE 2026-12-27, tested on the link. The live shop did not change.
+
+- `.github/workflows/preview-storefront.yml`: started by hand from the Actions tab. Always builds `feature/global-storefront` and uploads it
+  as a Cloudflare preview (`storefront.inoya-rouge.pages.dev`), never to www.inoya.in.
+- It stops before uploading if the preview has the database key, so test reviews can't reach the live database. Sending a review
+  there fails on purpose.
+- It only reads the saved photos, so nothing from it can end up in the next Publish. The admin's Publish button doesn't see these runs.
+- Delete the workflow and its deployments after launch.
 
 ---
 

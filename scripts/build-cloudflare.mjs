@@ -16,7 +16,7 @@ const out = path.join(root, 'dist-cloudflare')
 const adminOut = path.join(root, 'dist-admin')
 const app = path.join(root, '.next/server/app')
 // Some internet connections block inoya-admin.pages.dev. Change this to https://admin.inoya.in once that works.
-const ADMIN_ORIGIN = process.env.ADMIN_ORIGIN ?? 'https://inoya-rouge.netlify.app'
+const ADMIN_ORIGIN = process.env.ADMIN_ORIGIN ?? 'https://inoya-admin.pages.dev'
 
 process.env.NODE_ENV = 'production' // next.config.js loosens the security headers otherwise.
 process.env.NEXT_PUBLIC_STATIC_SITE = '1'
