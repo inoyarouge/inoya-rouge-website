@@ -8,7 +8,8 @@
 - Files: `scripts/build-cloudflare.mjs`.
 - Checked after the Publish (GitHub run 53023354014): `/admin` and `/admin/products` on www forward to the new address, its login page opens, and
   the shop and `inoya.in/shop` still work.
-- Not tested: logging in, saving and pressing Publish at the new address.
+- Tested logged in at the new address: login, saving a product, and the Publish button (GitHub run 53024656090). The edit is live: two double
+  spaces removed from Nuage Tint's ingredients, nothing else changed.
 - **Next:** give the client the new address. Then the "Buy now" tap that does nothing while a slow page is loading.
 - To undo: put `https://inoya-admin.pages.dev` back in `ADMIN_ORIGIN` and publish.
 
