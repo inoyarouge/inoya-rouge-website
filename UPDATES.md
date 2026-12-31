@@ -12,7 +12,10 @@ The client has paid and confirmed the overseas prices, delivery countries and co
 - Not tested: a real iPhone, and saving in the admin after this publish.
 - Clean-up, same day: the old Netlify site (shop copy and admin) is disabled, not deleted. To switch it back on:
   `netlify api enableSite` with its site id, from `../inoya-netlify`. The four "TEST please delete" reviews are deleted.
-- The old Vercel project is untouched: its deployments no longer open, and it still lists `www.inoya.in` as its address.
+- The old Vercel project (`website`) is deleted with all its deployments. Nothing used it: DNS is at GoDaddy, `www` points to
+  Cloudflare, and its settings are all in `.env.local`.
+- Links without www, checked again: `inoya.in` forwards to the shop, but `inoya.in/shop` gives a 404. That is GoDaddy's forwarding, not our
+  code; `cloudflare/worker.ts` already handles it once the nameservers move to Cloudflare.
 - **Next:** connect `admin.inoya.in` and fix links without www (both need the client for GoDaddy).
 - To undo: "Launch steps" in the 2026-12-27 "Storefront on Cloudflare" entry. Live before this: GitHub run 52241214579 (`d2cd0b1`).
 
