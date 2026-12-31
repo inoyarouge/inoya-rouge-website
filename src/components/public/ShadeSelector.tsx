@@ -6,6 +6,7 @@ import type { Product, ProductVariant, Promotion, Offer } from '@/lib/types'
 import { DEFAULT_MARKET, formatMoney, getMarketPricing, offerKey, priceWithOffers, withMarketMrp } from '@/lib/markets'
 import { bestOfferAmount } from '@/lib/pricing'
 import { useMarket } from '@/lib/useMarket'
+import { takeEarlyTaps } from '@/lib/earlyTaps'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import BuyNowModal from './BuyNowModal'
 import MarketSelector from './MarketSelector'
@@ -27,6 +28,7 @@ export default function ShadeSelector({ variants, product, promotions = NO_PROMO
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
   const [quantity, setQuantity] = useState(1)
   const [isBuyModalOpen, setIsBuyModalOpen] = useState(false)
+  const [askQuantity, setAskQuantity] = useState(false)
   const [isOffersOpen, setIsOffersOpen] = useState(false)
   const [isDescExpanded, setIsDescExpanded] = useState(false)
   const [descOverflows, setDescOverflows] = useState(false)
@@ -56,6 +58,17 @@ export default function ShadeSelector({ variants, product, promotions = NO_PROMO
     }
     return [] as { id: string; url: string }[]
   }, [selectedVariant])
+
+  // Taps made before the page was ready. An early "+" can't be counted, so then the shopper
+  // is asked for the quantity instead of being shown a form that may have the wrong one.
+  useEffect(() => {
+    const early = takeEarlyTaps()
+    if (early.shade !== undefined && early.shade < variants.length) setSelectedIndex(early.shade)
+    if (early.buy) {
+      if (early.quantity) setAskQuantity(true)
+      else setIsBuyModalOpen(true)
+    }
+  }, [variants.length])
 
   // Reset the image index and description expansion when the user switches to a different shade.
   useEffect(() => {
@@ -124,7 +137,13 @@ export default function ShadeSelector({ variants, product, promotions = NO_PROMO
     )
   }, [selectedVariant, product, displayMrp, priceMarket])
 
+  const changeQuantity = (by: number) => {
+    setQuantity((q) => Math.max(1, q + by))
+    setAskQuantity(false)
+  }
+
   const handleBuyNowClick = () => {
+    setAskQuantity(false)
     if (product.buy_url) {
       window.open(product.buy_url, '_blank', 'noopener,noreferrer')
       return
@@ -250,6 +269,7 @@ export default function ShadeSelector({ variants, product, promotions = NO_PROMO
                     <button
                       key={v.id}
                       onClick={() => selectShade(i)}
+                      data-early={i}
                       aria-label={v.shade_name}
                       className={`w-9 h-9 md:w-[38px] md:h-[38px] rounded-full flex-shrink-0 relative transition-all ${i === selectedIndex
                         ? 'ring-1 ring-offset-4 ring-gray-600 scale-105'
@@ -267,7 +287,7 @@ export default function ShadeSelector({ variants, product, promotions = NO_PROMO
               <div className="flex items-center border border-gray-200 bg-transparent w-[100px] h-11">
                 <button
                   type="button"
-                  onClick={() => setQuantity(q => Math.max(1, q - 1))}
+                  onClick={() => changeQuantity(-1)}
                   className="w-10 h-full flex justify-center items-center text-gray-600 hover:bg-gray-50 transition-colors"
                 >
                   -
@@ -277,7 +297,8 @@ export default function ShadeSelector({ variants, product, promotions = NO_PROMO
                 </div>
                 <button
                   type="button"
-                  onClick={() => setQuantity(q => q + 1)}
+                  onClick={() => changeQuantity(1)}
+                  data-early="quantity"
                   className="w-10 h-full flex justify-center items-center text-gray-600 hover:bg-gray-50 transition-colors"
                 >
                   +
@@ -360,16 +381,25 @@ export default function ShadeSelector({ variants, product, promotions = NO_PROMO
                 )}
               </AnimatePresence>
 
-              <button
-                type="button"
-                onClick={handleBuyNowClick}
-                className="group/btn relative flex w-full bg-burgundy overflow-hidden text-white font-sans text-xs tracking-[0.15em] uppercase text-center min-h-[50px] items-center justify-center rounded-sm outline-none border-none"
-              >
-                <span className="absolute top-0 -left-[100%] w-[60%] h-full bg-gradient-to-r from-transparent via-white/20 to-transparent skew-x-[-25deg] transition-all duration-[800ms] ease-in-out group-hover/btn:left-[200%]" />
-                <span className="relative z-10">
-                  BUY NOW
-                </span>
-              </button>
+              <div className="relative">
+                {/* Not data-early with a buy_url: a new tab needs a direct tap, or it is blocked. */}
+                <button
+                  type="button"
+                  onClick={handleBuyNowClick}
+                  data-early={product.buy_url ? undefined : 'buy'}
+                  className="group/btn relative flex w-full bg-burgundy overflow-hidden text-white font-sans text-xs tracking-[0.15em] uppercase text-center min-h-[50px] items-center justify-center rounded-sm outline-none border-none"
+                >
+                  <span className="absolute top-0 -left-[100%] w-[60%] h-full bg-gradient-to-r from-transparent via-white/20 to-transparent skew-x-[-25deg] transition-all duration-[800ms] ease-in-out group-hover/btn:left-[200%]" />
+                  <span className="early-buy-idle relative z-10">BUY NOW</span>
+                  <span className="early-buy-waiting relative z-10 motion-safe:animate-pulse">One moment…</span>
+                </button>
+                {/* Absolutely positioned: no layout shift. */}
+                <p role="status" className="absolute inset-x-0 top-full mt-2 text-center text-[13px] leading-tight text-gray-700">
+                  <span className="early-buy-waiting sr-only">Opening the order form</span>
+                  <span className="early-buy-failed">This page didn&apos;t load properly. Please refresh.</span>
+                  {askQuantity && 'Choose your quantity, then tap Buy now'}
+                </p>
+              </div>
             </div>
 
           </div>

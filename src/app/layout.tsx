@@ -4,6 +4,7 @@ import '@/styles/globals.css'
 import SmoothScrollGate from '@/components/providers/SmoothScrollGate'
 import { SITE_URL } from '@/lib/constants'
 import { MARKET_BOOT_SCRIPT } from '@/lib/marketBoot'
+import { EARLY_TAPS_SCRIPT } from '@/lib/earlyTaps'
 import { WEBP_FALLBACK } from '@/lib/staticImagePath'
 
 const playfair = Playfair_Display({
@@ -73,6 +74,7 @@ export default function RootLayout({
         {/* Static string (no user input): picks the visitor's market from the cookie the
             middleware set, before first paint, so the right price shows with no flash. */}
         <script dangerouslySetInnerHTML={{ __html: MARKET_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: EARLY_TAPS_SCRIPT }} />
       </head>
       <body className={`${playfair.variable} ${inter.variable} font-sans antialiased bg-cream text-gray-900`}>
         {process.env.NEXT_PUBLIC_STATIC_SITE === '1' && <script dangerouslySetInnerHTML={{ __html: WEBP_FALLBACK }} />}

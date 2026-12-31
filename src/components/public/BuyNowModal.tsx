@@ -28,6 +28,10 @@ type CountryCode = import('libphonenumber-js/mobile').CountryCode
 
 const importPhoneLib = () => import('libphonenumber-js/mobile')
 const PHONE_LIB_TIMEOUT = 8000
+// A form that just opened ignores taps meant for the button under it, until there has been
+// no tap for this long, or for this long in all.
+const TAP_GUARD = 600
+const TAP_GUARD_MAX = 2000
 
 interface BuyNowModalProps {
   isOpen: boolean
@@ -130,6 +134,28 @@ export default function BuyNowModal({
     canSubmit.current = isOpen
   }, [isOpen])
 
+  // Otherwise an impatient second tap on Buy now could close the form or apply an offer.
+  const [acceptsTaps, setAcceptsTaps] = useState(false)
+  useEffect(() => {
+    if (!isOpen) return
+    const latest = Date.now() + TAP_GUARD_MAX
+    let timer: ReturnType<typeof setTimeout>
+    const stop = () => {
+      clearTimeout(timer)
+      window.removeEventListener('pointerdown', wait, true)
+    }
+    const wait = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        stop()
+        setAcceptsTaps(true)
+      }, Math.min(TAP_GUARD, latest - Date.now()))
+    }
+    wait()
+    window.addEventListener('pointerdown', wait, true)
+    return stop
+  }, [isOpen])
+
   const changeCountry = (country: string) => {
     if (country === form.country) return
     setForm((prev) => withCountry(prev, country))
@@ -143,6 +169,7 @@ export default function BuyNowModal({
     setWasOpen(isOpen)
     if (isOpen) {
       setGeoStatus('idle')
+      setAcceptsTaps(false)
       const guess = preselectCountry(choice, detected)
       if (!countryPicked) changeCountry(isDeliveryCountry(guess) ? guess : '')
     }
@@ -353,7 +380,7 @@ export default function BuyNowModal({
     <AnimatePresence onExitComplete={restoreFocus}>
       {isOpen && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40"
+          className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 ${acceptsTaps ? '' : 'pointer-events-none'}`}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

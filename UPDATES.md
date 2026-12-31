@@ -1,3 +1,23 @@
+## 2027-01-01 — Early taps on "Buy now"
+
+**Status:** Built and tested; approved by the user and being published 2027-01-01.
+
+On a slow connection, taps on "Buy now" in the first 4 to 6 seconds were lost, because the page's code was still loading.
+- `src/lib/earlyTaps.ts` (new): a small script in the page's head remembers taps on Buy now, a shade or "+" until the page is ready.
+- The button says "One moment…" and the order form then opens by itself, with the shade that was tapped.
+- An early "+" can't be counted (the number didn't move), so the form stays closed and a line asks for the quantity.
+- The order form ignores taps until there has been none for 0.6 seconds (2 seconds at most), so an impatient tap can't close it or apply an offer.
+- Files: `src/lib/earlyTaps.ts`, `src/app/layout.tsx`, `src/styles/globals.css`, `ShadeSelector.tsx`, `BuyNowModal.tsx`.
+- The plan was reviewed blind by a separate agent first. Its changes: the pause for impatient taps, the quantity line, no give-up while still loading.
+- Tested on the built files in Chromium and WebKit, phone and desktop. The old build fails the same tests. On slow 4G the form opens about 6
+  seconds after the tap, on slow 3G about 26. The old build on slow 4G: still closed 40 seconds after the tap. Shade, price, country, quantity and the WhatsApp text are right.
+- Not tested: a real iPhone, and returning to a page the browser kept in memory (only the event for it).
+- Found, not from this change: `next dev` sometimes answers product pages with a 500, "Maximum call stack size exceeded". The untouched code
+  does it too. The live shop is ready-made files, so shoppers don't get it.
+- Found, not from this change: "Read more" appears when the page is ready and moves everything under it down 24 pixels.
+
+---
+
 ## 2027-01-01 — admin.inoya.in
 
 **Status:** DONE, live. `www.inoya.in/admin` goes to https://admin.inoya.in.

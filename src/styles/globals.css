@@ -242,6 +242,18 @@ html[data-market="ae"] [data-mp]:not([data-mp="ae"]) {
   display: none !important;
 }
 
+/* ─── Early taps on Buy now ───────────────────────────────────────────────── */
+/* Set on <html> by the script in src/lib/earlyTaps.ts while the page's code is loading. */
+.early-buy-waiting,
+.early-buy-failed,
+html[data-early-buy="waiting"] .early-buy-idle {
+  display: none;
+}
+html[data-early-buy="waiting"] .early-buy-waiting,
+html[data-early-buy="failed"] .early-buy-failed {
+  display: inline;
+}
+
 /* ─── Offer coupon tag (product cards) ────────────────────────────────────── */
 /* The mask cuts the two side notches and also clips the shine to the coupon shape. */
 .offer-coupon {
