@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Image from '@/components/public/BlurImage'
 import { motion, AnimatePresence } from 'framer-motion'
 import ProductCard from '@/components/public/ProductCard'
@@ -73,6 +73,15 @@ export default function ShopClient({
 
   // Mobile dropdown state
   const [isMobileCategoryMenuOpen, setIsMobileCategoryMenuOpen] = useState(false)
+
+  useEffect(() => {
+    if (!isMobileCategoryMenuOpen) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMobileCategoryMenuOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [isMobileCategoryMenuOpen])
 
   // View mode state
   const [viewMode, setViewMode] = useState<'grid-1' | 'grid-2' | 'grid-3' | 'default'>('default')
@@ -151,7 +160,7 @@ export default function ShopClient({
               <>
                 <Image
                   src={currentHero.image}
-                  alt={currentHero.title}
+                  alt=""
                   fill
                   priority
                   quality={80}
@@ -160,7 +169,7 @@ export default function ShopClient({
                 />
                 <Image
                   src={currentHero.mobileImage}
-                  alt={currentHero.title}
+                  alt=""
                   fill
                   loading="eager"
                   quality={75}
@@ -171,7 +180,7 @@ export default function ShopClient({
             ) : (
               <Image
                 src={currentHero.image}
-                alt={currentHero.title}
+                alt=""
                 fill
                 priority
                 quality={80}
@@ -206,7 +215,7 @@ export default function ShopClient({
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-              className={`font-sans tracking-tight text-[clamp(20px,3.2vw,30px)] leading-[1.2] mt-4 md:mt-3 max-w-[500px] whitespace-pre-line md:whitespace-normal max-md:[text-shadow:0_1px_3px_rgba(0,0,0,0.25)] ${currentHero.theme === 'dark' ? 'text-white' : 'max-md:text-white text-charcoal'}`}
+              className={`font-sans tracking-tight text-[clamp(20px,3.2vw,30px)] leading-[1.2] mt-4 md:mt-3 max-w-[500px] whitespace-pre-line md:whitespace-normal ${currentHero.theme === 'dark' ? 'text-white' : 'max-md:text-[#211a17] max-md:bg-[radial-gradient(closest-side,rgba(255,248,246,0.6),rgba(255,248,246,0))] max-md:px-10 max-md:-mx-10 text-charcoal'}`}
             >
               {currentHero.subtitle}
             </motion.p>
@@ -232,15 +241,17 @@ export default function ShopClient({
       <section id="products" className="bg-[#FFF3EE] pt-4 pb-6">
         <div className="site-container px-6 lg:px-16">
           {/* Mobile Toolbar (3-section layout) */}
-          <div className="md:hidden flex items-center border-y border-burgundy/20 h-14 mb-6 text-[12px] font-sans tracking-widest text-burgundy/80 uppercase divide-x divide-burgundy/20">
+          <div className="md:hidden flex items-center border-y border-burgundy/20 min-h-14 mb-6 text-[12px] font-sans tracking-widest text-burgundy/80 uppercase divide-x divide-burgundy/20">
             {/* Custom Category Dropdown */}
             <div className="relative flex-1 h-full">
               <button
-                className="w-full h-full flex items-center justify-center gap-1.5 hover:bg-burgundy/5 transition-colors focus:outline-none"
+                className="w-full h-full flex items-center justify-center gap-1.5 min-h-[56px] hover:bg-burgundy/5 transition-colors"
+                aria-expanded={isMobileCategoryMenuOpen}
                 onClick={() => setIsMobileCategoryMenuOpen(!isMobileCategoryMenuOpen)}
               >
                 <span>{activeCategory === 'All' ? 'CATEGORY' : categoryLabels[activeCategory]}</span>
                 <motion.svg
+                  aria-hidden="true"
                   width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
                   animate={{ rotate: isMobileCategoryMenuOpen ? 180 : 0 }}
                   transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
@@ -264,7 +275,7 @@ export default function ShopClient({
                       animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
                       exit={{ opacity: 0, y: -10, filter: 'blur(4px)' }}
                       transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                      className="absolute top-full left-0 w-[180px] mt-1 bg-white/80 backdrop-blur-xl border border-burgundy/10 shadow-[0_10px_40px_rgb(0,0,0,0.08)] rounded-xl overflow-hidden z-50 py-2 flex flex-col"
+                      className="absolute top-full left-0 w-[180px] mt-1 bg-white/95 backdrop-blur-xl border border-burgundy/10 shadow-[0_10px_40px_rgb(0,0,0,0.08)] rounded-xl overflow-hidden z-50 py-2 flex flex-col"
                     >
                       {categories.map((cat, index) => (
                         <motion.button
@@ -277,9 +288,10 @@ export default function ShopClient({
                             handleCategoryChange(cat)
                             setIsMobileCategoryMenuOpen(false)
                           }}
-                          className={`w-full text-left px-5 py-3 text-[11px] font-sans tracking-[2px] transition-colors ${activeCategory === cat
+                          aria-pressed={activeCategory === cat}
+                          className={`w-full text-left min-h-[44px] px-5 py-3 text-[11px] font-sans tracking-[2px] transition-colors ${activeCategory === cat
                             ? 'text-burgundy bg-burgundy/5'
-                            : 'text-burgundy/60 hover:text-burgundy hover:bg-burgundy/5'
+                            : 'text-burgundy/75 hover:text-burgundy hover:bg-burgundy/5'
                             }`}
                         >
                           {categoryLabels[cat]}
@@ -292,18 +304,20 @@ export default function ShopClient({
             </div>
 
             {/* Product Count */}
-            <div className="flex-1 flex items-center justify-center h-full">
+            <div role="status" className="flex-1 flex items-center justify-center h-full">
               {filtered.length} PRODUCTS
             </div>
 
             {/* View options */}
-            <div className="flex-1 flex items-center justify-center h-full gap-4">
+            <div className="flex-1 flex items-center justify-center h-full">
               {/* Single Square (grid-1) - Zoomed In */}
               <button
                 onClick={() => setViewMode('grid-1')}
-                className={`transition-colors hover:text-burgundy focus:outline-none ${viewMode === 'grid-1' ? 'text-burgundy' : 'text-burgundy/40'}`}
+                aria-label="Show one product per row"
+                aria-pressed={viewMode === 'grid-1'}
+                className={`w-11 h-11 flex items-center justify-center transition-colors hover:text-burgundy ${viewMode === 'grid-1' ? 'text-burgundy' : 'text-burgundy/60'}`}
               >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                   <rect x="4" y="4" width="16" height="16" />
                 </svg>
               </button>
@@ -311,9 +325,11 @@ export default function ShopClient({
               {/* 4 square grid icon (grid-2) - Zoomed Out */}
               <button
                 onClick={() => setViewMode('grid-2')}
-                className={`transition-colors hover:text-burgundy focus:outline-none ${viewMode === 'grid-2' || viewMode === 'grid-3' || viewMode === 'default' ? 'text-burgundy' : 'text-burgundy/40'}`}
+                aria-label="Show two products per row"
+                aria-pressed={viewMode !== 'grid-1'}
+                className={`w-11 h-11 flex items-center justify-center transition-colors hover:text-burgundy ${viewMode !== 'grid-1' ? 'text-burgundy' : 'text-burgundy/60'}`}
               >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                   <rect x="4" y="4" width="7" height="7" />
                   <rect x="13" y="4" width="7" height="7" />
                   <rect x="13" y="13" width="7" height="7" />
@@ -328,7 +344,8 @@ export default function ShopClient({
             <div className="md:hidden flex items-center overflow-x-auto gap-2.5 pb-2 mb-6 -mt-2 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] scroll-smooth">
               <button
                 onClick={() => setActiveCollection(null)}
-                className={`flex-shrink-0 px-4 py-[7px] rounded-sm text-[10px] tracking-[1.5px] uppercase transition-all whitespace-nowrap border ${activeCollection === null ? 'bg-[#720B0B] text-white border-[#720B0B]' : 'bg-transparent text-[#720B0B]/70 border-[#720B0B]/20 hover:border-[#720B0B]'}`}
+                aria-pressed={activeCollection === null}
+                className={`flex-shrink-0 min-h-[32px] px-4 py-[7px] rounded-sm text-[10px] tracking-[1.5px] uppercase transition-all whitespace-nowrap border ${activeCollection === null ? 'bg-[#720B0B] text-white border-[#720B0B]' : 'bg-transparent text-[#720B0B]/85 border-[#720B0B]/50 hover:border-[#720B0B]'}`}
               >
                 ALL {activeCategory}
               </button>
@@ -336,7 +353,8 @@ export default function ShopClient({
                 <button
                   key={col.id}
                   onClick={() => setActiveCollection(col.name)}
-                  className={`flex-shrink-0 px-4 py-[7px] rounded-sm text-[10px] tracking-[1.5px] uppercase transition-all whitespace-nowrap border ${activeCollection === col.name ? 'bg-[#720B0B] text-white border-[#720B0B]' : 'bg-transparent text-[#720B0B]/70 border-[#720B0B]/20 hover:border-[#720B0B]'}`}
+                  aria-pressed={activeCollection === col.name}
+                  className={`flex-shrink-0 min-h-[32px] px-4 py-[7px] rounded-sm text-[10px] tracking-[1.5px] uppercase transition-all whitespace-nowrap border ${activeCollection === col.name ? 'bg-[#720B0B] text-white border-[#720B0B]' : 'bg-transparent text-[#720B0B]/85 border-[#720B0B]/50 hover:border-[#720B0B]'}`}
                 >
                   {col.name}
                 </button>
@@ -345,12 +363,17 @@ export default function ShopClient({
           )}
 
           {/* Desktop Toolbar (Original layout) */}
-          <div className="hidden md:flex items-center justify-between border-y border-burgundy/10 py-4 mb-6 text-[13px] font-sans text-burgundy/60 uppercase tracking-widest">
+          <div className="hidden md:flex items-center justify-between border-y border-burgundy/10 py-2.5 mb-6 text-[13px] font-sans text-burgundy/75 uppercase tracking-widest">
             {/* View options */}
-            <div className="flex items-center gap-4">
+            <div className="flex items-center -ml-2.5">
               {/* 4 square grid icon (grid-2) */}
-              <button onClick={() => setViewMode('grid-2')} className={`transition-colors hover:text-burgundy focus:outline-none ${viewMode === 'grid-2' ? 'text-burgundy' : 'text-burgundy/40'}`}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <button
+                onClick={() => setViewMode('grid-2')}
+                aria-label="Show two products per row"
+                aria-pressed={viewMode === 'grid-2'}
+                className={`w-11 h-11 flex items-center justify-center transition-colors hover:text-burgundy ${viewMode === 'grid-2' ? 'text-burgundy' : 'text-burgundy/60'}`}
+              >
+                <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                   <rect x="4" y="4" width="6" height="6" />
                   <rect x="14" y="4" width="6" height="6" />
                   <rect x="14" y="14" width="6" height="6" />
@@ -358,8 +381,13 @@ export default function ShopClient({
                 </svg>
               </button>
               {/* 9 square grid icon (grid-3) */}
-              <button onClick={() => setViewMode('grid-3')} className={`transition-colors hover:text-burgundy focus:outline-none ${viewMode === 'grid-3' || viewMode === 'default' ? 'text-burgundy' : 'text-burgundy/40'}`}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <button
+                onClick={() => setViewMode('grid-3')}
+                aria-label="Show more products per row"
+                aria-pressed={viewMode === 'grid-3' || viewMode === 'default'}
+                className={`w-11 h-11 flex items-center justify-center transition-colors hover:text-burgundy ${viewMode === 'grid-3' || viewMode === 'default' ? 'text-burgundy' : 'text-burgundy/60'}`}
+              >
+                <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                   <rect x="3" y="3" width="4" height="4" />
                   <rect x="10" y="3" width="4" height="4" />
                   <rect x="17" y="3" width="4" height="4" />
@@ -374,7 +402,7 @@ export default function ShopClient({
             </div>
 
             {/* Product Count */}
-            <div>{filtered.length} PRODUCTS</div>
+            <div role="status">{filtered.length} PRODUCTS</div>
           </div>
 
           <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
@@ -382,13 +410,17 @@ export default function ShopClient({
             <aside id="filters-sidebar" className="hidden lg:block w-[240px] flex-shrink-0">
               {/* Categories filter */}
               <div className="mb-8">
-                <div
-                  className="flex items-center justify-between border-b border-burgundy/10 pb-3 mb-4 cursor-pointer"
-                  onClick={() => setIsCategoryOpen(!isCategoryOpen)}
-                >
-                  <h3 className="text-[13px] font-sans tracking-widest text-burgundy font-medium">CATEGORY</h3>
-                  <svg className={`text-burgundy/50 transition-transform ${isCategoryOpen ? 'rotate-180' : ''}`} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9l6 6 6-6" /></svg>
-                </div>
+                <h2 className="mb-4">
+                  <button
+                    type="button"
+                    aria-expanded={isCategoryOpen}
+                    className="w-full flex items-center justify-between border-b border-burgundy/10 pb-3 text-[13px] font-sans tracking-widest text-burgundy font-medium"
+                    onClick={() => setIsCategoryOpen(!isCategoryOpen)}
+                  >
+                    CATEGORY
+                    <svg aria-hidden="true" className={`text-burgundy/60 transition-transform ${isCategoryOpen ? 'rotate-180' : ''}`} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9l6 6 6-6" /></svg>
+                  </button>
+                </h2>
                 {isCategoryOpen && (
                   <div className="flex flex-col gap-3.5 overflow-hidden transition-all">
                     {categories.map(cat => {
@@ -400,12 +432,15 @@ export default function ShopClient({
                         <div key={cat} className="flex flex-col">
                           <button
                             onClick={() => handleCategoryChange(cat)}
-                            className={`flex items-center justify-between w-full text-left text-[13px] font-sans tracking-wide transition-colors ${activeCategory === cat ? 'text-burgundy font-medium' : 'text-burgundy/50 hover:text-burgundy'}`}
+                            aria-pressed={activeCategory === cat}
+                            aria-expanded={hasCollections ? isExpanded : undefined}
+                            className={`flex items-center justify-between w-full text-left text-[13px] font-sans tracking-wide transition-colors ${activeCategory === cat ? 'text-burgundy font-medium' : 'text-burgundy/75 hover:text-burgundy'}`}
                           >
                             <span>{categoryLabels[cat]}</span>
                             {hasCollections && (
                               <svg
-                                className={`text-burgundy/50 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                                aria-hidden="true"
+                                className={`text-burgundy/60 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
                                 width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                               >
                                 <path d="M6 9l6 6 6-6" />
@@ -427,7 +462,8 @@ export default function ShopClient({
                                 <div className="flex flex-col gap-3 mt-3 pl-4 border-l border-burgundy/10">
                                   <button
                                     onClick={() => setActiveCollection(null)}
-                                    className={`text-left text-[12px] font-sans tracking-wide transition-colors ${activeCollection === null ? 'text-burgundy font-medium' : 'text-burgundy/50 hover:text-burgundy'}`}
+                                    aria-pressed={activeCollection === null}
+                                    className={`text-left text-[12px] font-sans tracking-wide transition-colors ${activeCollection === null ? 'text-burgundy font-medium' : 'text-burgundy/75 hover:text-burgundy'}`}
                                   >
                                     ALL {cat.toUpperCase()}
                                   </button>
@@ -435,7 +471,8 @@ export default function ShopClient({
                                     <button
                                       key={col.id}
                                       onClick={() => setActiveCollection(col.name)}
-                                      className={`text-left text-[12px] font-sans tracking-wide transition-colors ${activeCollection === col.name ? 'text-burgundy font-medium' : 'text-burgundy/50 hover:text-burgundy'}`}
+                                      aria-pressed={activeCollection === col.name}
+                                      className={`text-left text-[12px] font-sans tracking-wide transition-colors ${activeCollection === col.name ? 'text-burgundy font-medium' : 'text-burgundy/75 hover:text-burgundy'}`}
                                     >
                                       {col.name.toUpperCase()}
                                     </button>
@@ -456,6 +493,7 @@ export default function ShopClient({
 
             {/* Product Grid */}
             <div className="flex-1">
+              {filtered.length > 0 && <h2 className="sr-only">Products</h2>}
               {filtered.length > 0 ? (
                 <motion.div
                   layout
@@ -486,17 +524,17 @@ export default function ShopClient({
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ duration: 0.8 }}
-                  className="relative w-full flex items-center justify-center overflow-hidden"
+                  className="relative w-full grid items-center overflow-hidden"
                 >
                   <motion.div
                     initial={{ scale: 1.05 }}
                     animate={{ scale: 1 }}
                     transition={{ duration: 2, ease: "easeOut" }}
-                    className="w-full h-full"
+                    className="w-full [grid-area:1/1]"
                   >
                     <Image
                       src="/images/More to come/More to come.jpeg"
-                      alt="More products coming soon"
+                      alt=""
                       width={1200}
                       height={700}
                       quality={65}
@@ -507,7 +545,7 @@ export default function ShopClient({
                     <div className="block md:hidden w-full overflow-hidden">
                       <Image
                         src="/images/mobile images/more to come mobile.jpeg"
-                        alt="More products coming soon"
+                        alt=""
                         width={1200}
                         height={700}
                         quality={65}
@@ -522,8 +560,8 @@ export default function ShopClient({
                     style={{ background: 'radial-gradient(ellipse at center, transparent 30%, #FFF3EE 80%)' }}
                   />
 
-                  {/* Text Overlay */}
-                  <div className="absolute inset-0 flex flex-col justify-center px-6 md:px-20 lg:px-24 -translate-y-8 md:translate-y-0">
+                  {/* Text over the photo, in the same grid cell: the box grows with larger text. */}
+                  <div className="relative [grid-area:1/1] flex flex-col justify-center py-12 md:py-4 px-6 md:px-20 lg:px-24 -translate-y-8 md:translate-y-0">
                     <motion.div
                       className="max-w-md mt-4"
                       initial="hidden"
@@ -541,7 +579,7 @@ export default function ShopClient({
                       <motion.h2
                         variants={{ hidden: { opacity: 0, y: 15 }, visible: { opacity: 1, y: 0 } }}
                         transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-                        className="text-burgundy font-display text-[clamp(40px,10vw,54px)] leading-[1.1] tracking-tight mb-4 whitespace-nowrap"
+                        className="text-burgundy font-display text-[clamp(40px,10vw,54px)] leading-[1.1] tracking-tight mb-4"
                       >
                         More To Come
                       </motion.h2>

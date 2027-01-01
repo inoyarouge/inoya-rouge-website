@@ -79,7 +79,7 @@ export default function ContactClient({
                 >
                     <Image
                         src="/images/contact us/contct us.jpeg"
-                        alt="Contact Us Background"
+                        alt=""
                         fill
                         className="object-cover"
                         sizes="100vw"
@@ -146,7 +146,8 @@ export default function ContactClient({
                             {c.href ? (
                                 <Link
                                     href={c.href}
-                                    aria-label={c.label}
+                                    aria-hidden="true"
+                                    tabIndex={-1}
                                     className="w-14 h-14 rounded-full border border-brand-rose/20 bg-brand-rose/5 flex items-center justify-center text-brand-rose mb-6 transition-transform duration-300 group-hover:scale-110"
                                     {...(c.label === 'Instagram' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                                 >
@@ -161,15 +162,16 @@ export default function ContactClient({
                             {c.href ? (
                                 <Link
                                     href={c.href}
-                                    className="text-brand-rose font-medium hover:underline text-lg min-h-[28px] inline-flex items-center break-all"
+                                    className="text-brand-rose font-medium underline underline-offset-4 decoration-brand-rose/40 hover:decoration-brand-rose text-lg min-h-[28px] inline-flex items-center break-all"
                                     {...(c.label === 'Instagram' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                                 >
                                     {c.value}
+                                    {c.label === 'Instagram' && <span className="sr-only"> (opens in a new tab)</span>}
                                 </Link>
                             ) : (
                                 <p className="text-gray-700 font-medium text-lg min-h-[28px] flex items-center">{c.value}</p>
                             )}
-                            <p className="text-gray-500 text-sm mt-3">{c.note}</p>
+                            <p className="text-gray-600 text-sm mt-3">{c.note}</p>
                         </motion.div>
                     ))}
                 </div>
@@ -192,24 +194,26 @@ export default function ContactClient({
                     transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
                 >
                     <div className="text-center">
-                        <motion.h2
-                            initial={{ opacity: 0, y: 20 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: true }}
-                            transition={{ duration: 0.8, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-                            className="font-accent text-[clamp(40px,5.5vw,66px)] 2xl:text-[76px] text-[#7A0000] tracking-tight leading-[0.9]"
-                        >
-                            Your Shade,
-                        </motion.h2>
-                        <motion.h2
-                            initial={{ opacity: 0, y: 20 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: true }}
-                            transition={{ duration: 0.8, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                            className="font-accent italic text-[clamp(48px,6.5vw,78px)] 2xl:text-[90px] text-[#7A0000] tracking-tight leading-[0.9]"
-                        >
-                            Your Story.
-                        </motion.h2>
+                        <h2>
+                            <motion.span
+                                initial={{ opacity: 0, y: 20 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                viewport={{ once: true }}
+                                transition={{ duration: 0.8, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+                                className="block font-accent text-[clamp(40px,5.5vw,66px)] 2xl:text-[76px] text-[#7A0000] tracking-tight leading-[0.9]"
+                            >
+                                Your Shade,{' '}
+                            </motion.span>
+                            <motion.span
+                                initial={{ opacity: 0, y: 20 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                viewport={{ once: true }}
+                                transition={{ duration: 0.8, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                                className="block font-accent italic text-[clamp(48px,6.5vw,78px)] 2xl:text-[90px] text-[#7A0000] tracking-tight leading-[0.9]"
+                            >
+                                Your Story.
+                            </motion.span>
+                        </h2>
                     </div>
                     <div className="flex justify-center mt-8 md:mt-10">
                         {communityStoryForm}

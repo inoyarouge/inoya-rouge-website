@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Product, ProductVariant, Promotion } from '@/lib/types'
 import { formatINR } from '@/lib/pricing'
@@ -99,7 +99,7 @@ const WHATSAPP_NUMBER = '919836048717'
 
 // 16px on phones: Safari on iPhone zooms the page when a smaller field is focused.
 const fieldCls = (error?: string) =>
-  `w-full border ${error ? 'border-red-400' : 'border-gray-200'} bg-white px-3 py-2.5 text-[16px] md:text-[14px] text-gray-900 outline-none focus:border-burgundy transition-colors`
+  `w-full border ${error ? 'border-red-700' : 'border-[#8a8a8a]'} bg-white px-3 py-2.5 text-[16px] md:text-[14px] text-gray-900 placeholder:text-gray-500 outline-none focus:border-burgundy focus:ring-1 focus:ring-burgundy transition-colors`
 
 export default function BuyNowModal({
   isOpen,
@@ -123,6 +123,7 @@ export default function BuyNowModal({
   const choice = useMarketChoice()
   const detected = useDetectedCountry()
 
+  const phoneId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
   const countryRef = useRef<HTMLButtonElement>(null)
   const restoreFocus = useDialogFocus(dialogRef, isOpen, onClose, countryRef)
@@ -331,7 +332,12 @@ export default function BuyNowModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!canSubmit.current || !validate()) return
+    if (!canSubmit.current) return
+    if (!validate()) {
+      // Once the errors are on the page, so a screen reader reads the field with its error.
+      requestAnimationFrame(() => dialogRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
+      return
+    }
     canSubmit.current = false
 
     const shade = selectedVariant?.shade_name
@@ -420,7 +426,7 @@ export default function BuyNowModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close"
-                className="text-gray-400 hover:text-gray-700 text-2xl leading-none -mt-2 -mr-3 w-11 h-11 shrink-0 flex items-center justify-center"
+                className="text-gray-600 hover:text-gray-900 text-2xl leading-none -mt-2 -mr-3 w-11 h-11 shrink-0 flex items-center justify-center"
               >
                 ×
               </button>
@@ -446,7 +452,7 @@ export default function BuyNowModal({
                   <span className="text-[12px] text-gray-600 uppercase tracking-wider">Total</span>
                   <span>
                     {priceInfo.hasDiscount && (
-                      <span className="text-[14px] text-gray-500 mr-2">
+                      <span className="text-[14px] text-gray-600 mr-2">
                         <span className="sr-only">Was </span>
                         <s>{formatMoney(originalTotal, priceMarket)}</s>
                       </span>
@@ -484,16 +490,16 @@ export default function BuyNowModal({
                   type="button"
                   onClick={handleAutoDetect}
                   disabled={geoStatus === 'locating'}
-                  className="w-full min-h-[44px] border border-gray-200 text-burgundy text-xs uppercase tracking-[0.15em] py-3 bg-transparent hover:border-burgundy/30 hover:bg-burgundy/5 transition-all outline-none focus-visible:ring-2 focus-visible:ring-burgundy disabled:opacity-50 disabled:cursor-wait"
+                  className="w-full min-h-[44px] border border-[#8a8a8a] text-burgundy text-xs uppercase tracking-[0.15em] py-3 bg-transparent hover:border-burgundy/30 hover:bg-burgundy/5 transition-all outline-none focus-visible:ring-2 focus-visible:ring-burgundy disabled:opacity-50 disabled:cursor-wait"
                 >
                   {geoStatus === 'locating' ? 'Detecting…' : 'Auto-detect my address'}
                 </button>
                 <div aria-live="polite" className="text-[12px]">
                   {geoStatus === 'denied' && (
-                    <p className="text-gray-500 mt-2">Permission denied. Please fill the address manually below.</p>
+                    <p className="text-gray-600 mt-2">Permission denied. Please fill the address manually below.</p>
                   )}
                   {geoStatus === 'failed' && (
-                    <p className="text-gray-500 mt-2">Couldn&apos;t detect your address. Please fill it in manually.</p>
+                    <p className="text-gray-600 mt-2">Couldn&apos;t detect your address. Please fill it in manually.</p>
                   )}
                   {geoStatus === 'filled' && (
                     <p className="text-green-700 mt-2">
@@ -521,29 +527,32 @@ export default function BuyNowModal({
                   autoComplete="tel"
                 />
               ) : (
-                <label className="block">
-                  <span className="text-[12px] text-gray-600 mb-1.5 block uppercase tracking-wider">
+                <div>
+                  <label htmlFor={phoneId} className="text-[12px] text-gray-600 mb-1.5 block uppercase tracking-wider">
                     Mobile number
-                  </span>
-                  <div className={`flex border ${errors.phone ? 'border-red-400' : 'border-gray-200'} bg-white focus-within:border-burgundy transition-colors`}>
+                  </label>
+                  <div className={`flex border ${errors.phone ? 'border-red-700' : 'border-[#8a8a8a]'} bg-white focus-within:border-burgundy focus-within:ring-1 focus-within:ring-burgundy transition-colors`}>
                     {dial && (
                       <span className="flex items-center px-3 text-[16px] md:text-[14px] text-gray-600 border-r border-gray-200 bg-gray-50 select-none">
                         +{dial}
                       </span>
                     )}
                     <input
+                      id={phoneId}
                       type="tel"
                       inputMode="tel"
                       autoComplete="tel-national"
                       value={form.phone}
                       onChange={e => updateField('phone')(e.target.value)}
                       placeholder={form.country ? 'Mobile number' : 'Choose a country first'}
+                      aria-required="true"
                       aria-invalid={!!errors.phone}
-                      className="flex-1 min-w-0 px-3 py-2.5 text-[16px] md:text-[14px] text-gray-900 outline-none bg-transparent"
+                      aria-describedby={errors.phone ? `${phoneId}-error` : undefined}
+                      className="flex-1 min-w-0 px-3 py-2.5 text-[16px] md:text-[14px] text-gray-900 placeholder:text-gray-500 outline-none bg-transparent"
                     />
                   </div>
-                  {errors.phone && <span className="text-[11px] text-red-500 mt-1 block">{errors.phone}</span>}
-                </label>
+                  <FieldError id={`${phoneId}-error`} error={errors.phone} />
+                </div>
               )}
               <Field
                 label="Address Line 1"
@@ -602,7 +611,7 @@ export default function BuyNowModal({
                 <span className="absolute top-0 -left-[100%] w-[60%] h-full bg-gradient-to-r from-transparent via-white/20 to-transparent skew-x-[-25deg] transition-all duration-[800ms] ease-in-out group-hover/btn:left-[200%]" />
                 <span className="relative z-10">Proceed to Order</span>
               </button>
-              <p className="text-[11px] text-gray-500 text-center">
+              <p className="text-[11px] text-gray-600 text-center">
                 Continues on WhatsApp with your order and shipping address.
               </p>
             </form>
@@ -612,6 +621,19 @@ export default function BuyNowModal({
     </AnimatePresence>
   )
 }
+
+/** Linked to its field by aria-describedby, so a screen reader reads it with the field. */
+function FieldError({ id, error }: { id: string; error?: string }) {
+  if (!error) return null
+  return (
+    <span id={id} className="text-[12px] text-red-700 mt-1 block">
+      {error}
+    </span>
+  )
+}
+
+/** Fields that can be left empty say so in their label. */
+const isRequired = (label: string) => !label.includes('(optional)')
 
 interface FieldProps {
   label: string
@@ -624,21 +646,25 @@ interface FieldProps {
 }
 
 function Field({ label, value, onChange, error, placeholder, inputMode, autoComplete }: FieldProps) {
+  const id = useId()
   return (
-    <label className="block">
-      <span className="text-[12px] text-gray-600 mb-1.5 block uppercase tracking-wider">{label}</span>
+    <div>
+      <label htmlFor={id} className="text-[12px] text-gray-600 mb-1.5 block uppercase tracking-wider">{label}</label>
       <input
+        id={id}
         type="text"
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
         inputMode={inputMode}
         autoComplete={autoComplete}
+        aria-required={isRequired(label)}
         aria-invalid={!!error}
+        aria-describedby={error ? `${id}-error` : undefined}
         className={fieldCls(error)}
       />
-      {error && <span className="text-[11px] text-red-500 mt-1 block">{error}</span>}
-    </label>
+      <FieldError id={`${id}-error`} error={error} />
+    </div>
   )
 }
 
@@ -654,16 +680,20 @@ interface SelectFieldProps {
 }
 
 function SelectField({ label, value, onChange, error, placeholder, autoComplete, options, selectRef }: SelectFieldProps) {
+  const id = useId()
   return (
-    <label className="block">
-      <span className="text-[12px] text-gray-600 mb-1.5 block uppercase tracking-wider">{label}</span>
+    <div>
+      <label htmlFor={id} className="text-[12px] text-gray-600 mb-1.5 block uppercase tracking-wider">{label}</label>
       <span className="relative block">
         <select
+          id={id}
           ref={selectRef}
           value={value}
           onChange={e => onChange(e.target.value)}
           autoComplete={autoComplete}
+          aria-required={isRequired(label)}
           aria-invalid={!!error}
+          aria-describedby={error ? `${id}-error` : undefined}
           // Safari draws its own grey, rounded box unless appearance is off.
           className={`${fieldCls(error)} appearance-none rounded-none pr-10 text-ellipsis`}
         >
@@ -682,7 +712,7 @@ function SelectField({ label, value, onChange, error, placeholder, autoComplete,
           <path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.6" />
         </svg>
       </span>
-      {error && <span className="text-[11px] text-red-500 mt-1 block">{error}</span>}
-    </label>
+      <FieldError id={`${id}-error`} error={error} />
+    </div>
   )
 }

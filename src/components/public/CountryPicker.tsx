@@ -125,13 +125,14 @@ export default function CountryPicker({
         aria-expanded={open}
         aria-labelledby={`${id}-label ${id}-value`}
         aria-invalid={!!error}
+        aria-describedby={error ? `${id}-error` : undefined}
         onClick={() => (open ? close(false) : openList())}
         onKeyDown={onButtonKey}
         className={`w-full min-h-[44px] flex items-center justify-between gap-3 border ${
-          error ? 'border-red-400' : open ? 'border-burgundy' : 'border-gray-200'
-        } bg-white px-3 py-2.5 text-left text-[16px] md:text-[14px] outline-none focus-visible:border-burgundy transition-colors`}
+          error ? 'border-red-700' : open ? 'border-burgundy' : 'border-[#8a8a8a]'
+        } bg-white px-3 py-2.5 text-left text-[16px] md:text-[14px] outline-none focus-visible:border-burgundy focus-visible:ring-1 focus-visible:ring-burgundy transition-colors`}
       >
-        <span id={`${id}-value`} className={selected ? 'text-gray-900' : 'text-gray-400'}>
+        <span id={`${id}-value`} className={selected ? 'text-gray-900' : 'text-gray-600'}>
           {selected ? selected.name : placeholder}
         </span>
         <svg
@@ -166,8 +167,11 @@ export default function CountryPicker({
               }}
               onKeyDown={onSearchKey}
               placeholder="Search countries"
-              className="w-full border border-gray-200 bg-white px-3 py-2 text-[16px] md:text-[14px] text-gray-900 outline-none focus:border-burgundy"
+              className="w-full border border-[#8a8a8a] bg-white px-3 py-2 text-[16px] md:text-[14px] text-gray-900 placeholder:text-gray-500 outline-none focus:border-burgundy focus:ring-1 focus:ring-burgundy"
             />
+            <span role="status" className="sr-only">
+              {query.trim() ? `${choices.length || 'No'} ${choices.length === 1 ? 'country' : 'countries'} found` : ''}
+            </span>
           </div>
           <ul
             id={`${id}-list`}
@@ -178,13 +182,13 @@ export default function CountryPicker({
             tabIndex={-1}
             className="max-h-[260px] overflow-y-auto overscroll-contain outline-none py-1"
           >
-            {choices.length === 0 && <li className="px-3 py-3 text-[14px] text-gray-500">No country found</li>}
+            {choices.length === 0 && <li role="presentation" className="px-3 py-3 text-[14px] text-gray-600">No country found</li>}
             {rows.map((row) =>
               'heading' in row ? (
                 <li
                   key={row.key}
                   role="presentation"
-                  className="px-3 pt-3 pb-1 text-[11px] uppercase tracking-wider text-gray-500"
+                  className="px-3 pt-3 pb-1 text-[11px] uppercase tracking-wider text-gray-600"
                 >
                   {row.heading}
                 </li>
@@ -212,7 +216,7 @@ export default function CountryPicker({
           </ul>
         </div>
       )}
-      {error && <span className="text-[11px] text-red-500 mt-1 block">{error}</span>}
+      {error && <span id={`${id}-error`} className="text-[12px] text-red-700 mt-1 block">{error}</span>}
     </div>
   )
 }

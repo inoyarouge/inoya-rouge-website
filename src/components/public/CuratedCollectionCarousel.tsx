@@ -73,12 +73,12 @@ export default function CuratedCollectionCarousel({ products }: { products: Prod
       <button
         onClick={handlePrev}
         disabled={!canGoPrev}
-        className={`flex absolute -left-5 lg:-left-8 w-[11px] h-[17px] items-center justify-center z-10 transition-opacity ${canGoPrev ? 'opacity-100 cursor-pointer' : 'opacity-20 cursor-not-allowed'}`}
+        className={`flex absolute -left-[30px] lg:-left-[42px] w-[31px] h-11 items-center justify-center z-10 transition-opacity ${canGoPrev ? 'opacity-100 cursor-pointer' : 'opacity-20 cursor-not-allowed'}`}
         style={{
           top: arrowTop !== null ? `${arrowTop}px` : '35%',
           transform: 'translateY(-50%)'
         }}
-        aria-label="Previous"
+        aria-label="Previous products"
       >
         <Image src="/images/arrows/left-arrow.svg" alt="" width={11} height={17} sizes="11px" />
       </button>
@@ -115,13 +115,13 @@ export default function CuratedCollectionCarousel({ products }: { products: Prod
                     
                     {/* Small Lock / Sparkle Icon */}
                     <div className="absolute top-4 right-4 text-white opacity-0 transition-all duration-700 -translate-y-2 group-hover:translate-y-0 group-hover:opacity-100 drop-shadow-md">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                       </svg>
                     </div>
 
                     {/* Angled Coming Soon Ticker */}
-                    <div className="absolute top-1/2 -left-[10%] w-[120%] overflow-hidden bg-white/95 backdrop-blur-md py-3 opacity-0 group-hover:opacity-100 transition-all duration-700 pointer-events-none -rotate-6 shadow-2xl border-y border-white/40">
+                    <div aria-hidden="true" className="absolute top-1/2 -left-[10%] w-[120%] overflow-hidden bg-white/95 backdrop-blur-md py-3 opacity-0 group-hover:opacity-100 transition-all duration-700 pointer-events-none -rotate-6 shadow-2xl border-y border-white/40">
                       <div className="flex whitespace-nowrap w-fit animate-marquee">
                         {[1, 2].map((group) => (
                           <div key={group} className="flex items-center">
@@ -139,14 +139,14 @@ export default function CuratedCollectionCarousel({ products }: { products: Prod
                   
                   {/* Visible text to match other cards perfectly */}
                   <div className="mt-3 text-center">
-                    <h3 className="font-sans text-[20px] text-gray-400 tracking-tight leading-tight transition-colors duration-500 group-hover:text-burgundy">Next Collection</h3>
-                    <p className="font-sans text-[13px] text-gray-400/70 tracking-wide mt-1 transition-colors duration-500 group-hover:text-burgundy/60 uppercase">
+                    <h3 className="font-sans text-[20px] text-gray-600 tracking-tight leading-tight transition-colors duration-500 group-hover:text-burgundy">Next Collection</h3>
+                    <p className="font-sans text-[13px] text-gray-600 tracking-wide mt-1 transition-colors duration-500 group-hover:text-burgundy uppercase">
                       Arriving Soon
                     </p>
                   </div>
                   
                   {/* Disabled button state */}
-                  <div className="relative flex w-full bg-gray-100 text-gray-400 font-sans text-[11px] tracking-[0.6px] uppercase text-center mt-3 min-h-[44px] items-center justify-center rounded-sm transition-all duration-500 border border-transparent group-hover:bg-[#F2F0E9] group-hover:text-burgundy">
+                  <div className="relative flex w-full bg-gray-100 text-gray-600 font-sans text-[11px] tracking-[0.6px] uppercase text-center mt-3 min-h-[44px] items-center justify-center rounded-sm transition-all duration-500 border border-transparent group-hover:bg-[#F2F0E9] group-hover:text-burgundy">
                     STAY TUNED
                   </div>
                 </div>
@@ -162,12 +162,12 @@ export default function CuratedCollectionCarousel({ products }: { products: Prod
       <button
         onClick={handleNext}
         disabled={!canGoNext}
-        className={`flex absolute -right-5 lg:-right-8 w-[11px] h-[17px] items-center justify-center z-10 transition-opacity ${canGoNext ? 'opacity-100 cursor-pointer' : 'opacity-20 cursor-not-allowed'}`}
+        className={`flex absolute -right-[30px] lg:-right-[42px] w-[31px] h-11 items-center justify-center z-10 transition-opacity ${canGoNext ? 'opacity-100 cursor-pointer' : 'opacity-20 cursor-not-allowed'}`}
         style={{
           top: arrowTop !== null ? `${arrowTop}px` : '35%',
           transform: 'translateY(-50%)'
         }}
-        aria-label="Next"
+        aria-label="More products"
       >
         <Image src="/images/arrows/right-arrow.svg" alt="" width={11} height={17} sizes="11px" className="-scale-x-100" />
       </button>

@@ -101,7 +101,6 @@ export default function MarketSelector({ variant }: { variant: 'menu' | 'line' }
       {variant === 'menu' ? (
         <button
           {...trigger}
-          aria-label={market ? `${summary}. Change country` : 'Change country'}
           className="min-h-[44px] px-1 flex items-center gap-1 font-sans text-[13px] md:text-[14px] text-[#211a17] hover:text-burgundy transition-colors whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-burgundy"
         >
           {/* One label per market; CSS shows the right one on first paint, like prices. */}
@@ -110,6 +109,7 @@ export default function MarketSelector({ variant }: { variant: 'menu' | 'line' }
               {MENU_LABELS[m]}
             </span>
           ))}
+          <span className="sr-only">{market ? `. ${summary}. Change country` : '. Change country'}</span>
           <ChevronDown size={14} aria-hidden="true" className={`transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
         </button>
       ) : (
@@ -134,7 +134,7 @@ export default function MarketSelector({ variant }: { variant: 'menu' | 'line' }
         hidden={!isOpen}
         className={`absolute top-full z-50 w-[240px] bg-[#fff8f6] border border-black/10 shadow-xl py-2 ${variant === 'menu' ? 'right-0' : 'left-0'}`}
       >
-        <p className="px-4 pt-1 pb-2 font-sans text-[12px] text-gray-500">Where should we deliver?</p>
+        <p className="px-4 pt-1 pb-2 font-sans text-[12px] text-gray-600">Where should we deliver?</p>
         <ul>
           {MARKET_CHOICES.map((c) => (
             <li key={c}>
@@ -146,7 +146,7 @@ export default function MarketSelector({ variant }: { variant: 'menu' | 'line' }
               >
                 <span className="flex-1">
                   {OPTIONS[c].name}
-                  {OPTIONS[c].note && <span className="text-[12px] font-normal text-gray-500"> ({OPTIONS[c].note})</span>}
+                  {OPTIONS[c].note && <span className="text-[12px] font-normal text-gray-600"> ({OPTIONS[c].note})</span>}
                 </span>
                 {c === current && <Check size={14} aria-hidden="true" />}
                 <span>{OPTIONS[c].symbol}</span>

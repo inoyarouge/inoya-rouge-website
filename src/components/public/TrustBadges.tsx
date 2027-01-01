@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import MotionToggle from './MotionToggle'
 
 const badges = [
   { name: 'Cruelty Free', image: '/images/badges/cruelty-free.svg', width: 80, height: 80 },
@@ -14,7 +15,7 @@ const tickerItems = [...badges, ...badges, ...badges]
 
 export default function TrustBadges() {
   return (
-    <section className="bg-[#FFF3EE] border-t border-burgundy/10 py-16 md:py-24 w-full overflow-hidden">
+    <section className="relative bg-[#FFF3EE] border-t border-burgundy/10 py-16 md:py-24 w-full overflow-hidden">
       <div className="site-container flex flex-col items-center justify-center">
         <h2 className="px-6 text-[#7A0000] font-sans text-[clamp(24px,3vw,32px)] 2xl:text-[38px] text-center max-w-[600px] leading-[1.3] mb-12 md:mb-16 font-medium tracking-wide">
           Beauty should never come <br className="md:hidden" />at the cost of your skin.
@@ -24,11 +25,12 @@ export default function TrustBadges() {
           <div
             className="flex items-center gap-12 md:gap-24 w-max animate-ticker md:[--ticker-duration:35s]"
             style={{ ['--ticker-duration' as string]: '25s' }}
-            aria-hidden="true"
           >
             {tickerItems.map((badge, i) => (
               <div
                 key={`${badge.name}-${i}`}
+                // The repeats only make the strip endless: screen readers get each badge once.
+                {...(i >= badges.length ? { 'aria-hidden': true, 'data-copy': '' } : {})}
                 className="relative shrink-0"
                 style={{ width: badge.width, height: badge.height }}
               >
@@ -53,6 +55,7 @@ export default function TrustBadges() {
           />
         </div>
       </div>
+      <MotionToggle className="bottom-2 right-2 md:right-4" />
     </section>
   )
 }

@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useRef } from 'react'
 import { Calendar, Search, Truck, AlertCircle, CreditCard, Clock } from 'lucide-react'
 import SmoothWavyCanvas from '@/components/SmoothWavyCanvas'
+import MotionToggle from './MotionToggle'
 
 const sections = [
     {
@@ -106,6 +107,8 @@ export default function ShippingDeliveryContent() {
             const elementPosition = elementRect - bodyRect
             const offsetPosition = elementPosition - offset
 
+            // Keyboard and screen reader users carry on from the section, not from the list.
+            element.focus({ preventScroll: true })
             window.scrollTo({
                 top: offsetPosition,
                 behavior: 'smooth'
@@ -125,6 +128,7 @@ export default function ShippingDeliveryContent() {
                     lineOpacity={0.6}
                     animationSpeed={0.003}
                 />
+                <MotionToggle className="bottom-2 right-2 md:right-4" />
                 <div className="absolute inset-0 z-0 opacity-20 pointer-events-none">
                     <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-pink-200/50 to-transparent rounded-bl-full" />
                     <div className="absolute bottom-0 left-0 w-1/3 h-2/3 bg-gradient-to-t from-brand-rose/10 to-transparent rounded-tr-full" />
@@ -135,9 +139,9 @@ export default function ShippingDeliveryContent() {
                         <h1 className="font-serif font-normal text-5xl md:text-6xl lg:text-7xl text-burgundy mb-4">
                             Shipping & Delivery
                         </h1>
-                        <h2 className="text-xl md:text-2xl font-sans font-light text-gray-800">
+                        <p className="text-xl md:text-2xl font-sans font-light text-gray-800">
                             Swiftly Delivered, Beautifully Packed.
-                        </h2>
+                        </p>
                     </div>
                 </div>
             </div>
@@ -148,18 +152,19 @@ export default function ShippingDeliveryContent() {
                 {/* Left Sidebar */}
                 <div className="w-full lg:w-1/4 flex-shrink-0">
                     <div className="sticky top-28">
-                        <h3 className="text-xs font-bold tracking-widest uppercase text-gray-400 mb-6 font-sans">
+                        <h2 id="policy-contents" className="text-xs font-bold tracking-widest uppercase text-gray-600 mb-6 font-sans">
                             In This Policy
-                        </h3>
+                        </h2>
 
-                        <nav className="flex flex-col space-y-1 mb-10">
+                        <nav aria-labelledby="policy-contents" className="flex flex-col space-y-1 mb-10">
                             {sections.map((section) => (
                                 <button
                                     key={section.id}
                                     onClick={() => scrollToSection(section.id)}
+                                    aria-current={activeSection === section.id ? 'true' : undefined}
                                     className={`text-left px-4 py-3 rounded-md transition-all duration-200 text-sm font-medium ${activeSection === section.id
                                         ? 'bg-brand-rose/10 border-l-2 border-brand-rose text-burgundy'
-                                        : 'text-gray-500 hover:text-burgundy hover:bg-gray-50 border-l-2 border-transparent'
+                                        : 'text-gray-600 hover:text-burgundy hover:bg-gray-50 border-l-2 border-transparent'
                                         }`}
                                 >
                                     {section.number}. {section.title}
@@ -192,7 +197,8 @@ export default function ShippingDeliveryContent() {
                                 ref={(el) => {
                                     sectionRefs.current[idx] = el;
                                 }}
-                                className="scroll-mt-32"
+                                tabIndex={-1}
+                                className="scroll-mt-32 outline-none"
                             >
                                 <div className="flex bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-gray-100 hover:shadow-md transition-shadow duration-300">
                                     <div className="hidden sm:flex w-16 flex-shrink-0 flex-col items-center pt-1">

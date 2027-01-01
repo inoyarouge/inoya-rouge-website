@@ -168,6 +168,8 @@ export default function ShadeSelector({ variants, product, promotions = NO_PROMO
                   <button
                     key={img.id}
                     onClick={() => setSelectedImageIndex(i)}
+                    aria-label={`Photo ${i + 1} of ${galleryImages.length}`}
+                    aria-pressed={i === selectedImageIndex}
                     className={`relative w-16 h-16 md:w-20 md:h-24 flex-shrink-0 transition-all ${i === selectedImageIndex
                         ? 'opacity-100 ring-1 ring-burgundy ring-offset-2'
                         : 'opacity-60 hover:opacity-100'
@@ -175,7 +177,7 @@ export default function ShadeSelector({ variants, product, promotions = NO_PROMO
                   >
                     <Image
                       src={img.url}
-                      alt={`${product.name} — ${selectedVariant?.shade_name ?? ''} thumbnail ${i + 1}`}
+                      alt=""
                       fill
                       quality={60}
                       className="object-cover rounded-sm"
@@ -191,7 +193,7 @@ export default function ShadeSelector({ variants, product, promotions = NO_PROMO
                   <Image
                     key={img.id}
                     src={img.url}
-                    alt={`${product.name} — ${selectedVariant?.shade_name ?? ''}`}
+                    alt={i === selectedImageIndex ? `${product.name} — ${selectedVariant?.shade_name ?? ''}` : ''}
                     fill
                     quality={70}
                     className={`object-cover transition-opacity duration-300 ${i === selectedImageIndex ? 'opacity-100 relative' : 'opacity-0 absolute inset-0'
@@ -201,7 +203,7 @@ export default function ShadeSelector({ variants, product, promotions = NO_PROMO
                   />
                 ))}
                 {galleryImages.length === 0 && (
-                  <div className="flex items-center justify-center h-full text-gray-400 bg-warm-pink/20 text-sm">
+                  <div className="flex items-center justify-center h-full text-gray-600 bg-warm-pink/20 text-sm">
                     No image available
                   </div>
                 )}
@@ -237,6 +239,7 @@ export default function ShadeSelector({ variants, product, promotions = NO_PROMO
                   <button
                     type="button"
                     onClick={() => setIsDescExpanded((v) => !v)}
+                    aria-expanded={isDescExpanded}
                     className="mt-1 text-burgundy underline underline-offset-2 text-[13px] hover:opacity-70 transition-opacity"
                   >
                     {isDescExpanded ? 'Read less' : 'Read more'}
@@ -271,7 +274,8 @@ export default function ShadeSelector({ variants, product, promotions = NO_PROMO
                       onClick={() => selectShade(i)}
                       data-early={i}
                       aria-label={v.shade_name}
-                      className={`w-9 h-9 md:w-[38px] md:h-[38px] rounded-full flex-shrink-0 relative transition-all ${i === selectedIndex
+                      aria-pressed={i === selectedIndex}
+                      className={`w-9 h-9 md:w-[38px] md:h-[38px] rounded-full flex-shrink-0 relative transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-burgundy ${i === selectedIndex
                         ? 'ring-1 ring-offset-4 ring-gray-600 scale-105'
                         : 'ring-1 ring-gray-300 ring-offset-0 hover:scale-105 hover:shadow-sm'
                         }`}
@@ -284,20 +288,22 @@ export default function ShadeSelector({ variants, product, promotions = NO_PROMO
 
             {/* Quantity */}
             <div className="mb-8">
-              <div className="flex items-center border border-gray-200 bg-transparent w-[100px] h-11">
+              <div role="group" aria-label="Quantity" className="flex items-center border border-[#8a8a8a] bg-transparent w-[100px] h-11">
                 <button
                   type="button"
                   onClick={() => changeQuantity(-1)}
+                  aria-label="Decrease quantity"
                   className="w-10 h-full flex justify-center items-center text-gray-600 hover:bg-gray-50 transition-colors"
                 >
                   -
                 </button>
-                <div className="flex-1 text-center text-[15px] text-gray-700 bg-transparent h-full flex items-center justify-center overflow-hidden">
+                <div aria-live="polite" className="flex-1 text-center text-[15px] text-gray-700 bg-transparent h-full flex items-center justify-center overflow-hidden">
                   {quantity}
                 </div>
                 <button
                   type="button"
                   onClick={() => changeQuantity(1)}
+                  aria-label="Increase quantity"
                   data-early="quantity"
                   className="w-10 h-full flex justify-center items-center text-gray-600 hover:bg-gray-50 transition-colors"
                 >
@@ -335,18 +341,24 @@ export default function ShadeSelector({ variants, product, promotions = NO_PROMO
                 </span>
                 <ChevronDown
                   size={14}
+                  aria-hidden="true"
                   className={`transition-transform duration-300 ${isOffersOpen ? 'rotate-180' : ''}`}
                 />
+                {offers.length > 0 && (
+                  <span className="sr-only">
+                    , {offers.length} offer{offers.length > 1 ? 's' : ''} available
+                  </span>
+                )}
                 {/* Count badge, top-right corner. Absolutely positioned: no layout shift. */}
                 <AnimatePresence>
                   {offers.length > 0 && (
                     <motion.span
                       key="offer-badge"
+                      aria-hidden="true"
                       initial={reduceMotion ? false : { scale: 0, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
                       exit={{ scale: 0, opacity: 0 }}
                       transition={{ type: 'spring', stiffness: 500, damping: 28 }}
-                      aria-label={`${offers.length} offer${offers.length > 1 ? 's' : ''} available`}
                       className="absolute -top-2.5 -right-2.5 min-w-[22px] h-[22px] px-1.5 rounded-full bg-burgundy text-white text-[11px] font-medium tracking-normal leading-none flex items-center justify-center shadow-sm"
                     >
                       {offers.length}
@@ -387,7 +399,7 @@ export default function ShadeSelector({ variants, product, promotions = NO_PROMO
                   type="button"
                   onClick={handleBuyNowClick}
                   data-early={product.buy_url ? undefined : 'buy'}
-                  className="group/btn relative flex w-full bg-burgundy overflow-hidden text-white font-sans text-xs tracking-[0.15em] uppercase text-center min-h-[50px] items-center justify-center rounded-sm outline-none border-none"
+                  className="group/btn relative flex w-full bg-burgundy overflow-hidden text-white font-sans text-xs tracking-[0.15em] uppercase text-center min-h-[50px] items-center justify-center rounded-sm outline-none border-none focus-visible:ring-2 focus-visible:ring-burgundy focus-visible:ring-offset-2"
                 >
                   <span className="absolute top-0 -left-[100%] w-[60%] h-full bg-gradient-to-r from-transparent via-white/20 to-transparent skew-x-[-25deg] transition-all duration-[800ms] ease-in-out group-hover/btn:left-[200%]" />
                   <span className="early-buy-idle relative z-10">BUY NOW</span>

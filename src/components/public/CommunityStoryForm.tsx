@@ -1,12 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { submitStory } from '@/lib/submitStory'
 
 export default function CommunityStoryForm() {
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const id = useId()
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -28,58 +29,78 @@ export default function CommunityStoryForm() {
   if (submitted) {
     return (
       <div className="flex flex-col items-center justify-center py-10 animate-fade-in">
-        <p className="font-accent italic text-[28px] md:text-[36px] text-burgundy-dark text-center leading-tight">
+        {/* Takes the focus the button had, so a screen reader reads it. */}
+        <p
+          ref={(el) => el?.focus({ preventScroll: true })}
+          tabIndex={-1}
+          className="font-accent italic text-[28px] md:text-[36px] text-burgundy-dark text-center leading-tight outline-none"
+        >
           Thank you for sharing.
         </p>
       </div>
     )
   }
 
-  const inputStyles = "w-full bg-white/95 border border-burgundy-dark/30 font-sans text-[16px] md:text-[15px] text-gray-900 placeholder:text-gray-400 px-6 py-4 focus:outline-none focus:border-burgundy focus:ring-1 focus:ring-burgundy/20 transition-all rounded-none shadow-sm"
+  const inputStyles = "w-full bg-white/95 border border-burgundy-dark/60 font-sans text-[16px] md:text-[15px] text-gray-900 px-6 py-4 focus:outline-none focus:border-burgundy focus:ring-1 focus:ring-burgundy transition-all rounded-none shadow-sm"
+  const labelStyles = "block font-sans text-[14px] text-burgundy-dark mb-1.5"
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-[14px] w-full max-w-[650px] mx-auto mt-6">
 
       {/* Row 1: Name and Email */}
       <div className="flex flex-col md:flex-row gap-[14px]">
-        <input
-          type="text"
-          name="name"
-          required
-          maxLength={100}
-          placeholder="Your Name *"
-          className={`${inputStyles} md:flex-1 h-[54px]`}
-        />
-        <input
-          type="email"
-          name="email"
-          placeholder="Your Email (optional)"
-          className={`${inputStyles} md:flex-1 h-[54px]`}
-        />
+        <div className="md:flex-1">
+          <label htmlFor={`${id}-name`} className={labelStyles}>Your name</label>
+          <input
+            id={`${id}-name`}
+            type="text"
+            name="name"
+            required
+            maxLength={100}
+            autoComplete="name"
+            className={`${inputStyles} h-[54px]`}
+          />
+        </div>
+        <div className="md:flex-1">
+          <label htmlFor={`${id}-email`} className={labelStyles}>Your email (optional)</label>
+          <input
+            id={`${id}-email`}
+            type="email"
+            name="email"
+            autoComplete="email"
+            className={`${inputStyles} h-[54px]`}
+          />
+        </div>
       </div>
 
       {/* Row 2: Title */}
-      <input
-        type="text"
-        name="title"
-        required
-        maxLength={150}
-        placeholder="Story Title *"
-        className={`${inputStyles} h-[54px]`}
-      />
+      <div>
+        <label htmlFor={`${id}-title`} className={labelStyles}>Story title</label>
+        <input
+          id={`${id}-title`}
+          type="text"
+          name="title"
+          required
+          maxLength={150}
+          className={`${inputStyles} h-[54px]`}
+        />
+      </div>
 
       {/* Row 3: Story */}
-      <textarea
-        name="story"
-        required
-        maxLength={2000}
-        rows={4}
-        placeholder="Tell us your story... *"
-        className={`${inputStyles} resize-none`}
-      />
+      <div>
+        <label htmlFor={`${id}-story`} className={labelStyles}>Your story</label>
+        <textarea
+          id={`${id}-story`}
+          name="story"
+          required
+          maxLength={2000}
+          rows={4}
+          className={`${inputStyles} block resize-none`}
+        />
+      </div>
 
       {error && (
-        <p className="text-red-700 font-sans text-sm tracking-wide text-center">{error}</p>
+        <p role="alert" className="text-red-800 font-sans text-sm tracking-wide text-center">{error}</p>
       )}
 
       {/* Row 4: Submit Button */}

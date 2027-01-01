@@ -45,17 +45,17 @@ export default function CookieNotice() {
         {/* Content */}
         <div className="relative z-10">
           <div className="flex items-center gap-2.5 mb-3">
-            <Cookie size={14} className="text-brand-rose" strokeWidth={1.5} />
-            <span className="font-sans text-[9px] font-medium tracking-[0.2em] uppercase text-burgundy/40">
+            <Cookie aria-hidden="true" size={14} className="text-brand-rose" strokeWidth={1.5} />
+            <span className="font-sans text-[9px] font-medium tracking-[0.2em] uppercase text-burgundy/75">
               Cookie Notice
             </span>
           </div>
 
-          <p className="font-sans text-[13px] text-charcoal/70 leading-relaxed mb-5">
+          <p className="font-sans text-[13px] text-charcoal/80 leading-relaxed mb-5">
             We use only essential cookies, to keep the site working and to show prices for your country. No tracking. No ads.{' '}
             <Link
               href="/privacy-policy"
-              className="text-brand-rose hover:underline underline-offset-2 transition-all"
+              className="text-brand-rose underline underline-offset-2 hover:text-burgundy transition-colors"
             >
               Privacy Policy
             </Link>
@@ -75,10 +75,10 @@ export default function CookieNotice() {
         <button
           type="button"
           onClick={handleDismiss}
-          className="absolute top-5 right-5 text-burgundy/20 hover:text-burgundy transition-colors"
-          aria-label="Dismiss"
+          className="absolute z-20 top-2 right-2 w-11 h-11 flex items-center justify-center text-burgundy/75 hover:text-burgundy transition-colors"
+          aria-label="Close cookie notice"
         >
-          <X size={14} />
+          <X size={14} aria-hidden="true" />
         </button>
       </div>
     </div>

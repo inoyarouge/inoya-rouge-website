@@ -181,7 +181,7 @@ export default function OurStoryPage() {
           {/* Desktop banner */}
           <Image
             src="/images/about us/about us banner.jpeg"
-            alt="Inoya Rouge — About Us"
+            alt=""
             fill
             sizes="100vw"
             className="hidden md:block object-cover object-center"
@@ -190,7 +190,7 @@ export default function OurStoryPage() {
           {/* Mobile banner */}
           <Image
             src="/images/mobile images/about us banner mobile.jpeg"
-            alt="Inoya Rouge — About Us"
+            alt=""
             fill
             sizes="100vw"
             className="block md:hidden object-cover object-center"
@@ -248,10 +248,10 @@ export default function OurStoryPage() {
           <p className="relative z-10 font-sans text-base md:text-lg text-black">
             Thank You for being a part of our journey
           </p>
-          <div className="relative z-0 mt-2 md:mt-4 -ml-4 w-[336px] h-[113px] md:w-[413px] md:h-[150px]">
+          <div className="relative z-0 mt-2 md:mt-4 -ml-4 w-[336px] max-w-[calc(100%+1rem)] h-[113px] md:w-[413px] md:h-[150px]">
             <Image
               src="/images/about us/signature.jpeg"
-              alt="Inoya Rouge Founders Signature"
+              alt="Signatures of the Inoya Rouge founders"
               fill
               className="object-contain object-left mix-blend-multiply"
               sizes="(max-width: 768px) 336px, 413px"

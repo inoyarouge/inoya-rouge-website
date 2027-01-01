@@ -34,7 +34,8 @@ export default function ScrollRevealText({ text, className }: { text: string; cl
 }
 
 const Word = ({ children, progress, range }: { children: string, progress: any, range: [number, number] }) => {
-  const opacity = useTransform(progress, range, [0.15, 1])
+  // 0.6 is the palest this burgundy can be on cream and still be readable before it scrolls in.
+  const opacity = useTransform(progress, range, [0.6, 1])
   return (
     <motion.span style={{ opacity }}>
       {children}

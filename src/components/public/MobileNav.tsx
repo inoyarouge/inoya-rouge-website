@@ -32,15 +32,16 @@ export default function MobileNav({ navLinks }: { navLinks: NavLink[] }) {
                       e.stopPropagation()
                       setOpenDropdown(openDropdown === link.label ? null : link.label)
                     }}
-                    className="p-3 pr-0"
-                    aria-label={`Toggle ${link.label} submenu`}
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-end"
+                    aria-label={`${link.label} submenu`}
+                    aria-expanded={openDropdown === link.label}
                   >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className={`text-burgundy transition-transform duration-300 ${openDropdown === link.label ? 'rotate-180' : ''}`}>
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className={`text-burgundy transition-transform duration-300 ${openDropdown === link.label ? 'rotate-180' : ''}`}>
                       <polyline points="6 9 12 15 18 9"></polyline>
                     </svg>
                   </button>
                 </div>
-                <div className={`overflow-hidden transition-all duration-300 ${openDropdown === link.label ? 'max-h-96 opacity-100 mt-4' : 'max-h-0 opacity-0'}`}>
+                <div className={`overflow-hidden transition-all duration-300 ${openDropdown === link.label ? 'max-h-[40rem] opacity-100 mt-4' : 'max-h-0 opacity-0 invisible'}`}>
                   <div className="flex flex-col gap-4 pl-4 border-l border-black/10">
                     {link.dropdown?.map((item) => (
                       <Link key={item.name} href={item.href} className="text-[#211a17]/80 text-[16px] font-sans uppercase tracking-widest py-1 flex items-center gap-3">

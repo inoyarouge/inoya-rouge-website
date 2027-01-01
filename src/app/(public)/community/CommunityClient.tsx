@@ -75,8 +75,9 @@ export default function CommunityClient({
 
             {/* Stories Grid */}
             <section id="stories-grid" className="max-w-6xl 2xl:max-w-[1400px] mx-auto px-4 md:px-8 lg:px-12 py-10 md:py-16">
+                <h2 className="sr-only">Customer stories</h2>
                 {testimonials.length === 0 ? (
-                    <p className="text-gray-500 text-center py-12 font-sans text-lg">
+                    <p className="text-gray-600 text-center py-12 font-sans text-lg">
                         Be the first to share your Inoya Rouge story.
                     </p>
                 ) : (
@@ -91,7 +92,7 @@ export default function CommunityClient({
                                 transition={{ duration: 0.6, delay: 0.1 * (idx % 2), ease: [0.16, 1, 0.3, 1] }}
                             >
                                 {/* Decorative background quote mark */}
-                                <div className="absolute top-6 right-8 opacity-[0.03] text-burgundy font-serif text-[120px] leading-none select-none pointer-events-none group-hover:opacity-[0.08] transition-opacity duration-500 mix-blend-multiply">
+                                <div aria-hidden="true" className="absolute top-6 right-8 opacity-[0.03] text-burgundy font-serif text-[120px] leading-none select-none pointer-events-none group-hover:opacity-[0.08] transition-opacity duration-500 mix-blend-multiply">
                                     &rdquo;
                                 </div>
 
@@ -110,7 +111,7 @@ export default function CommunityClient({
                                             {t.author_name}
                                         </span>
                                     </div>
-                                    <time dateTime={t.created_at} className="font-sans text-xs text-gray-400">
+                                    <time dateTime={t.created_at} className="font-sans text-xs text-gray-600">
                                         {new Date(t.created_at).toLocaleDateString('en-IN', {
                                             year: 'numeric',
                                             month: 'short',
@@ -141,24 +142,26 @@ export default function CommunityClient({
                     transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
                 >
                     <div className="text-center">
-                        <motion.h2
-                            initial={{ opacity: 0, y: 20 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: true }}
-                            transition={{ duration: 0.8, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-                            className="font-accent text-[clamp(40px,5.5vw,66px)] 2xl:text-[76px] text-[#7A0000] tracking-tight leading-[0.9]"
-                        >
-                            Share Your
-                        </motion.h2>
-                        <motion.h2
-                            initial={{ opacity: 0, y: 20 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: true }}
-                            transition={{ duration: 0.8, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                            className="font-accent italic text-[clamp(48px,6.5vw,78px)] 2xl:text-[90px] text-[#7A0000] tracking-tight leading-[0.9]"
-                        >
-                            Story.
-                        </motion.h2>
+                        <h2>
+                            <motion.span
+                                initial={{ opacity: 0, y: 20 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                viewport={{ once: true }}
+                                transition={{ duration: 0.8, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+                                className="block font-accent text-[clamp(40px,5.5vw,66px)] 2xl:text-[76px] text-[#7A0000] tracking-tight leading-[0.9]"
+                            >
+                                Share Your{' '}
+                            </motion.span>
+                            <motion.span
+                                initial={{ opacity: 0, y: 20 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                viewport={{ once: true }}
+                                transition={{ duration: 0.8, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                                className="block font-accent italic text-[clamp(48px,6.5vw,78px)] 2xl:text-[90px] text-[#7A0000] tracking-tight leading-[0.9]"
+                            >
+                                Story.
+                            </motion.span>
+                        </h2>
                     </div>
                     <div className="flex justify-center mt-6">
                         <CommunityStoryForm />

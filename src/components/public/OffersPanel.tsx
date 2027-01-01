@@ -36,7 +36,7 @@ export default function OffersPanel({
 
   if (offers.length === 0) {
     return (
-      <div className="border border-gray-200 p-4 text-sm text-gray-500 text-center">
+      <div className="border border-gray-200 p-4 text-sm text-gray-600 text-center">
         No active offers at this time.
       </div>
     )

@@ -25,14 +25,14 @@ export default function FooterShareButton() {
       type="button"
       onClick={handleShare}
       aria-label="Share"
-      className="relative w-[20px] h-[21px] block tap-highlight-transparent"
+      className="w-11 h-11 flex items-center justify-center tap-highlight-transparent"
     >
       <Image
         src="/images/icons/share.svg"
-        alt="Share"
-        fill
-        sizes="20px"
-        className="object-contain opacity-60 hover:opacity-100 transition-opacity duration-300"
+        alt=""
+        width={20}
+        height={21}
+        className="object-contain opacity-75 hover:opacity-100 transition-opacity duration-300"
       />
     </button>
   )

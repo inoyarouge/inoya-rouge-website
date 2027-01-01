@@ -3,6 +3,7 @@
 import React from 'react'
 import { CreditCard, Info } from 'lucide-react'
 import SmoothWavyCanvas from '@/components/SmoothWavyCanvas'
+import MotionToggle from './MotionToggle'
 
 export default function OrdersPaymentsContent() {
     return (
@@ -17,6 +18,7 @@ export default function OrdersPaymentsContent() {
                     lineOpacity={0.6}
                     animationSpeed={0.003}
                 />
+                <MotionToggle className="bottom-2 right-2 md:right-4" />
                 <div className="absolute inset-0 z-0 opacity-20 pointer-events-none">
                     <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-pink-200/50 to-transparent rounded-bl-full" />
                     <div className="absolute bottom-0 left-0 w-1/3 h-2/3 bg-gradient-to-t from-brand-rose/10 to-transparent rounded-tr-full" />
@@ -27,9 +29,9 @@ export default function OrdersPaymentsContent() {
                         <h1 className="font-serif font-normal text-4xl md:text-5xl lg:text-6xl text-burgundy mb-4">
                             Orders and Payments
                         </h1>
-                        <h2 className="text-xl md:text-2xl font-sans font-light text-gray-800 mt-2">
+                        <p className="text-xl md:text-2xl font-sans font-light text-gray-800 mt-2">
                             Seamless transactions.
-                        </h2>
+                        </p>
                     </div>
                 </div>
             </div>

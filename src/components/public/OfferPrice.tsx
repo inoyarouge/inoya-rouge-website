@@ -7,7 +7,7 @@ import { formatMoney, type Market } from '@/lib/markets'
 import { MarketMrp } from './MarketPrice'
 
 const BURGUNDY = '#7a0000'
-const GREY = '#9ca3af'
+const GREY = '#646a73'
 const EASE = [0.22, 1, 0.36, 1] as const
 
 /**

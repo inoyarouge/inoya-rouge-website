@@ -3,6 +3,7 @@
 import { useRef, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import SmoothWavyCanvas from "@/components/SmoothWavyCanvas"
+import MotionToggle from "@/components/public/MotionToggle"
 import { useDialogFocus } from "@/lib/useDialogFocus"
 
 const team = [
@@ -48,9 +49,10 @@ export default function TeamSection() {
         lineOpacity={0.6}
         animationSpeed={0.003}
       />
+      <MotionToggle className="top-2 right-2 md:right-4" />
       <div className="relative z-10 max-w-6xl 2xl:max-w-[1400px] mx-auto px-6 sm:px-10">
         <div className="text-center mb-16 md:mb-24 flex flex-col items-center">
-          <motion.h2
+          <motion.h1
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
@@ -58,7 +60,7 @@ export default function TeamSection() {
             className="font-display text-burgundy text-4xl sm:text-5xl md:text-[54px] leading-none tracking-tight"
           >
             Our Team
-          </motion.h2>
+          </motion.h1>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -98,12 +100,12 @@ export default function TeamSection() {
                 onClick={() => isClickable && setSelectedIndex(index)}
                 className={`${isClickable ? "group" : ""} bg-gradient-to-br from-[#FFFBF9] to-[#FFF0EB] rounded-none p-6 md:p-8 flex items-center shadow-[0_8px_40px_-4px_rgba(114,11,11,0.08)] border border-burgundy/15 transition-all duration-500 ease-out ${isClickable ? "hover:shadow-[0_16px_50px_-4px_rgba(114,11,11,0.12)] hover:-translate-y-2 cursor-pointer" : "cursor-default"}`}
               >
-                <div className="w-20 h-20 md:w-24 md:h-24 shrink-0 rounded-full bg-[#7a0000] flex items-center justify-center font-display text-2xl md:text-3xl text-cream font-medium group-hover:scale-110 transition-all duration-500 ease-out shadow-inner">
+                <div aria-hidden="true" className="w-20 h-20 md:w-24 md:h-24 shrink-0 rounded-full bg-[#7a0000] flex items-center justify-center font-display text-2xl md:text-3xl text-cream font-medium group-hover:scale-110 transition-all duration-500 ease-out shadow-inner">
                   {initials}
                 </div>
 
                 <div className="ml-6 flex flex-col">
-                  <h3 className="font-display text-burgundy text-xl md:text-2xl font-semibold group-hover:translate-x-1 transition-transform duration-500 ease-out">
+                  <h2 className="font-display text-burgundy text-xl md:text-2xl font-semibold group-hover:translate-x-1 transition-transform duration-500 ease-out">
                     {/* Keyboard access. The click bubbles up to the card, which opens the popup. */}
                     {isClickable ? (
                       <button
@@ -116,8 +118,8 @@ export default function TeamSection() {
                     ) : (
                       member.name
                     )}
-                  </h3>
-                  <p className="font-sans text-burgundy/70 text-sm md:text-base mt-1 group-hover:translate-x-1 transition-transform duration-500 ease-out delay-75">
+                  </h2>
+                  <p className="font-sans text-burgundy/80 text-sm md:text-base mt-1 group-hover:translate-x-1 transition-transform duration-500 ease-out delay-75">
                     {member.role}
                   </p>
                 </div>
@@ -175,13 +177,13 @@ export default function TeamSection() {
                 type="button"
                 onClick={() => setSelectedIndex(null)}
                 aria-label="Close"
-                className="absolute top-2 right-2 text-burgundy/60 hover:text-burgundy text-2xl leading-none w-11 h-11 flex items-center justify-center"
+                className="absolute top-2 right-2 text-burgundy/80 hover:text-burgundy text-2xl leading-none w-11 h-11 flex items-center justify-center"
               >
                 ×
               </button>
 
               <div className="flex items-center mb-6">
-                <div className="w-20 h-20 md:w-24 md:h-24 shrink-0 rounded-full bg-[#7a0000] flex items-center justify-center font-display text-2xl md:text-3xl text-cream font-medium shadow-inner">
+                <div aria-hidden="true" className="w-20 h-20 md:w-24 md:h-24 shrink-0 rounded-full bg-[#7a0000] flex items-center justify-center font-display text-2xl md:text-3xl text-cream font-medium shadow-inner">
                   {selectedMember.name
                     .split(" ")
                     .filter((n) => n !== "Mrs." && n !== "Ms.")
@@ -190,13 +192,13 @@ export default function TeamSection() {
                     .slice(0, 2)}
                 </div>
                 <div className="ml-6 flex flex-col">
-                  <h3
+                  <h2
                     id="team-member-name"
                     className="font-display text-burgundy text-xl md:text-2xl font-semibold"
                   >
                     {selectedMember.name}
-                  </h3>
-                  <p className="font-sans text-burgundy/70 text-sm md:text-base mt-1">
+                  </h2>
+                  <p className="font-sans text-burgundy/80 text-sm md:text-base mt-1">
                     {selectedMember.role}
                   </p>
                 </div>

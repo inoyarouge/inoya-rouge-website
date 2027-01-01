@@ -16,6 +16,9 @@ export default function SmoothScrollProvider() {
   const prevPathnameRef = useRef(pathname)
 
   useEffect(() => {
+    // Less motion asked for on the device: normal scrolling.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
     let lenis: Lenis | null = null
     let tick: ((time: number) => void) | null = null
 

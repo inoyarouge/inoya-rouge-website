@@ -12,10 +12,23 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /* Keyboard focus on the public pages. :where() keeps it weaker than a component's own style. */
+  :where(#main, #main ~ *, header) :focus-visible {
+    outline: 2px solid theme('colors.burgundy');
+    outline-offset: 2px;
+  }
 
-  /* Prevent horizontal scrolling on the main page */
-  html, body {
+  :where(footer) :focus-visible {
+    outline-color: #fff;
+  }
+
+  /* Prevent horizontal scrolling on the main page. Body uses clip, not hidden: hidden makes body
+     its own scroll box, and the product page's sticky column stops working. */
+  html {
     overflow-x: hidden;
+  }
+  body {
+    overflow-x: clip;
   }
 
   /* Safe area insets for notched phones (iPhone X+) */
@@ -87,19 +100,37 @@
   }
 }
 
-/* ─── Mega menu container transition ─────────────────────────────────────── */
-.mega-dropdown {
+/* ─── Top menu panels ─────────────────────────────────────────────────────── */
+/* Open on hover and when Tab reaches the entry. NavItem sets data-closed after Escape.
+   The two rules are separate so a browser without :has() still gets the hover one. */
+.nav-panel {
+  --panel-time: 0.3s;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
   transition:
-    opacity   0.5s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
-    visibility 0s linear 0.5s;
+    opacity   var(--panel-time) cubic-bezier(0.16, 1, 0.3, 1),
+    transform var(--panel-time) cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0s linear var(--panel-time);
 }
 
-.group\/navitem:hover .mega-dropdown {
-  transition:
-    opacity   0.5s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
-    visibility 0s linear 0s;
+.nav-panel-mega {
+  --panel-time: 0.5s;
+  transform: translateY(-12px);
+}
+
+.nav-item:not([data-closed]):hover .nav-panel {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+
+.nav-item:not([data-closed]):has(a:focus-visible) .nav-panel {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
 }
 
 /* ─── Mega menu card stagger animation ────────────────────────────────────── */
@@ -108,7 +139,7 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
-.group\/navitem:hover .mega-card {
+.nav-item:not([data-closed]):hover .mega-card {
   animation: slideUpFade 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
@@ -124,6 +155,36 @@
 
 .animate-ticker:hover {
   animation-play-state: paused;
+}
+
+/* MotionToggle: everything that keeps moving stops. */
+html[data-motion="paused"] .animate-ticker,
+html[data-motion="paused"] .animate-testimonial-ticker {
+  animation-play-state: paused;
+}
+
+html[data-motion="paused"] .offer-coupon::after,
+html[data-motion="paused"] .offer-shine::after,
+html[data-motion="paused"] .animate-marquee {
+  animation: none;
+}
+
+/* Less motion asked for on the device: the badges stand still, each shown once. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-ticker {
+    animation: none;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .animate-marquee {
+    animation: none;
+  }
+
+  [data-copy] {
+    display: none !important;
+  }
 }
 
 /* ─── Cookie notice enter/exit ────────────────────────────────────────────── */

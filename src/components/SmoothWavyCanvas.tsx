@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useCallback } from "react"
+import { isMotionPaused, onMotionChange } from "@/lib/motion"
 
 interface SmoothWavyCanvasProps {
     backgroundColor?: string
@@ -281,7 +282,7 @@ const SmoothWavyCanvas = ({
 
         const start = () => {
             if (running()) return
-            if (!onScreen || document.hidden || reduceMotion.matches) return
+            if (!onScreen || document.hidden || reduceMotion.matches || isMotionPaused()) return
             animate()
         }
 
@@ -318,9 +319,16 @@ const SmoothWavyCanvas = ({
         }
         reduceMotion.addEventListener("change", handleMotionPreference)
 
-        if (reduceMotion.matches) drawStaticFrame()
+        // The "Pause animations" button (MotionToggle).
+        const stopListening = onMotionChange(() => {
+            if (isMotionPaused()) stop()
+            else start()
+        })
+
+        if (reduceMotion.matches || isMotionPaused()) drawStaticFrame()
 
         return () => {
+            stopListening()
             window.removeEventListener("resize", handleResize)
             canvas.removeEventListener("mousemove", handleMouseMove)
             canvas.removeEventListener("mousedown", handleMouseDown)
@@ -337,7 +345,7 @@ const SmoothWavyCanvas = ({
     }, [animate, drawStaticFrame, resizeCanvas, handleMouseMove, handleMouseDown, handleMouseUp])
 
     return (
-        <div className="absolute inset-0 w-full h-full overflow-hidden" style={{ backgroundColor }}>
+        <div aria-hidden="true" className="absolute inset-0 w-full h-full overflow-hidden" style={{ backgroundColor }}>
             <canvas ref={canvasRef} className="block w-full h-full" />
         </div>
     )

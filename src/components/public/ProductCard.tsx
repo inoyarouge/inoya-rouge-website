@@ -42,7 +42,7 @@ export default function ProductCard({ product, variant = 'default' }: { product:
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1536px) 373px, 290px"
               />
             ) : (
-              <div className="flex items-center justify-center h-full text-gray-400 text-sm font-sans">
+              <div className="flex items-center justify-center h-full text-gray-600 text-sm font-sans">
                 No image
               </div>
             )}
@@ -50,7 +50,7 @@ export default function ProductCard({ product, variant = 'default' }: { product:
 
           <div className="flex flex-col mt-4 px-1">
             {/* Collection name, falling back to category */}
-            <div className="text-[10px] font-sans tracking-[2px] text-gray-500 uppercase mb-1">
+            <div className="text-[10px] font-sans tracking-[2px] text-gray-600 uppercase mb-1">
               {product.collection || product.category}
             </div>
 
@@ -86,7 +86,7 @@ export default function ProductCard({ product, variant = 'default' }: { product:
                 aria-label={v.shade_name}
                 aria-pressed={currentVariant?.id === v.id}
                 title={v.shade_name}
-                className={`w-[20px] h-[20px] rounded-full cursor-pointer transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-burgundy focus-visible:ring-offset-2 ${currentVariant?.id === v.id ? 'ring-2 ring-burgundy ring-offset-2' : 'ring-1 ring-burgundy/20 hover:ring-burgundy/60'}`}
+                className={`w-[24px] h-[24px] rounded-full cursor-pointer transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[5px] focus-visible:outline-burgundy ${currentVariant?.id === v.id ? 'ring-2 ring-burgundy ring-offset-2' : 'ring-1 ring-burgundy/20 hover:ring-burgundy/60'}`}
               >
                 <span
                   className="block w-full h-full rounded-full"
@@ -95,7 +95,7 @@ export default function ProductCard({ product, variant = 'default' }: { product:
               </button>
             ))}
             {shadeCount > 4 && (
-              <div className="w-[24px] h-[24px] flex items-center justify-center rounded-full border border-burgundy/20 text-burgundy/60 text-[9px] bg-transparent font-sans ml-1">
+              <div className="w-[24px] h-[24px] flex items-center justify-center rounded-full border border-burgundy/20 text-burgundy/80 text-[9px] bg-transparent font-sans ml-1">
                 +{shadeCount - 4}
               </div>
             )}

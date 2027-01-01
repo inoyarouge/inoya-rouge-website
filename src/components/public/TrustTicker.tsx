@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import MotionToggle from './MotionToggle'
 
 const badges = [
     { name: 'Cruelty Free', image: '/images/badges/cruelty-free.svg', width: 80, height: 80 },
@@ -18,11 +19,12 @@ export default function TrustTicker() {
             <div
                 className="flex items-center gap-20 md:gap-28 w-max animate-ticker"
                 style={{ ['--ticker-duration' as string]: '30s' }}
-                aria-hidden="true"
             >
                 {tickerItems.map((badge, i) => (
                     <div
                         key={`${badge.name}-${i}`}
+                        // The repeats only make the strip endless: screen readers get each badge once.
+                        {...(i >= badges.length ? { 'aria-hidden': true, 'data-copy': '' } : {})}
                         className="relative shrink-0"
                         style={{ width: badge.width, height: badge.height }}
                     >
@@ -45,6 +47,7 @@ export default function TrustTicker() {
                 className="pointer-events-none absolute inset-y-0 right-0 w-28 z-10"
                 style={{ background: 'linear-gradient(to left, #fff8f6 0%, transparent 100%)' }}
             />
+            <MotionToggle className="bottom-0 right-1 md:right-3" />
         </div>
     )
 }

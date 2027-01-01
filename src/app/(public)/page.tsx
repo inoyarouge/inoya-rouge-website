@@ -129,7 +129,7 @@ export default function HomePage() {
       {/* Full-bleed: cancels the layout's navbar padding so the hero runs under the
           translucent bar by design, then reclaims the height it gave up. */}
       <section
-        className="relative w-full h-[100dvh] -mt-[50px] md:-mt-[60px] overflow-hidden bg-[var(--hero-bg-m)] md:bg-[var(--hero-bg-d)]"
+        className="relative w-full h-[100dvh] min-h-[560px] -mt-[50px] md:-mt-[60px] overflow-hidden bg-[var(--hero-bg-m)] md:bg-[var(--hero-bg-d)]"
         style={{ '--hero-bg-m': heroColors.mobile, '--hero-bg-d': heroColors.desktop } as React.CSSProperties}
       >
         <HeroImage />
@@ -143,7 +143,7 @@ export default function HomePage() {
 
             <div className="hero-text-anim [--hero-step:1] flex md:hidden items-center justify-center gap-3 mt-5 w-full max-w-[120px]">
               <div className="h-[1px] flex-1 bg-[#A28263]/50"></div>
-              <svg width="18" height="13" viewBox="0 0 24 18" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-[#A28263]">
+              <svg aria-hidden="true" width="18" height="13" viewBox="0 0 24 18" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-[#A28263]">
                 <path d="M12 18C12 18 10 14 7 12C3.5 9.5 0 10 0 10C0 10 4 7 9 9C10.5 9.6 12 11 12 11C12 11 13.5 9.6 15 9C20 7 24 10 24 10C24 10 20.5 9.5 17 12C14 14 12 18 12 18Z" fill="currentColor" />
                 <path d="M12 15C12 15 10 9 10 5C10 1.5 12 0 12 0C12 0 14 1.5 14 5C14 9 12 15 12 15Z" fill="currentColor" />
                 <path d="M12 17C12 17 8 13 6 8C4 4 4 1 4 1C4 1 8 4 10 7C11.5 9.2 12 12 12 12C12 12 12.5 9.2 14 7C16 4 20 1 20 1C20 1 20 4 18 8C16 13 12 17 12 17Z" fill="currentColor" />
@@ -196,7 +196,7 @@ export default function HomePage() {
       </section>
 
       {/* 2. Trust Ticker + Curated Collection */}
-      <section className="bg-cream">
+      <section className="bg-cream overflow-hidden">
         <TrustTicker />
 
         <Suspense fallback={
@@ -300,7 +300,7 @@ export default function HomePage() {
             >
               <Image
                 src="/images/categories/lips.jpeg"
-                alt="Lips collection"
+                alt=""
                 fill
                 quality={75}
                 className="hidden md:block object-cover transition-transform duration-[1000ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] group-hover:scale-[1.03]"
@@ -308,7 +308,7 @@ export default function HomePage() {
               />
               <Image
                 src="/images/mobile%20images/lips%20mobile.jpeg"
-                alt="Lips collection mobile"
+                alt=""
                 fill
                 quality={65}
                 className="md:hidden object-cover transition-transform duration-[1000ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] group-hover:scale-[1.03]"
@@ -319,7 +319,7 @@ export default function HomePage() {
               
               <div className="absolute bottom-8 left-8 right-8 text-white transform transition-transform duration-[800ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] group-hover:-translate-y-2">
                 <h3 className="font-display text-[clamp(36px,5vw,56px)] 2xl:text-[64px] tracking-tight leading-none drop-shadow-lg">Lips</h3>
-                <p className="font-sans text-[13px] tracking-[0.2em] uppercase mt-3 opacity-90">Signature Collection</p>
+                <p className="font-sans text-[13px] tracking-[0.2em] uppercase mt-3">Signature Collection</p>
               </div>
             </Link>
 
@@ -332,7 +332,7 @@ export default function HomePage() {
               >
                 <Image
                   src="/images/categories/eyes.png"
-                  alt="Eyes collection"
+                  alt=""
                   fill
                   quality={75}
                   className="hidden md:block object-cover object-[30%] md:object-center transition-transform duration-[1000ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] group-hover:scale-[1.03]"
@@ -340,7 +340,7 @@ export default function HomePage() {
                 />
                 <Image
                   src="/images/mobile%20images/eye%20mobile.jpeg"
-                  alt="Eyes collection mobile"
+                  alt=""
                   fill
                   quality={65}
                   className="md:hidden object-cover transition-transform duration-[1000ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] group-hover:scale-[1.03]"
@@ -351,7 +351,7 @@ export default function HomePage() {
                 
                 <div className="absolute bottom-8 left-8 right-8 text-white transform transition-transform duration-[800ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] group-hover:-translate-y-2">
                   <h3 className="font-display text-[clamp(32px,3vw,42px)] 2xl:text-[48px] tracking-tight leading-none drop-shadow-lg">Eyes</h3>
-                  <p className="font-sans text-[12px] tracking-[0.2em] uppercase mt-2 opacity-90">Chromatic Depth</p>
+                  <p className="font-sans text-[12px] tracking-[0.2em] uppercase mt-2">Chromatic Depth</p>
                 </div>
               </Link>
 
@@ -362,7 +362,7 @@ export default function HomePage() {
               >
                 <Image
                   src="/images/categories/face.png"
-                  alt="Face collection"
+                  alt=""
                   fill
                   quality={75}
                   className="hidden md:block object-cover object-[70%] md:object-center transition-transform duration-[1000ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] group-hover:scale-[1.03]"
@@ -370,7 +370,7 @@ export default function HomePage() {
                 />
                 <Image
                   src="/images/mobile%20images/face%20mobile.jpeg"
-                  alt="Face collection mobile"
+                  alt=""
                   fill
                   quality={65}
                   className="md:hidden object-cover transition-transform duration-[1000ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] group-hover:scale-[1.03]"
@@ -381,7 +381,7 @@ export default function HomePage() {
                 
                 <div className="absolute bottom-8 left-8 right-8 text-white transform transition-transform duration-[800ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] group-hover:-translate-y-2">
                   <h3 className="font-display text-[clamp(32px,3vw,42px)] 2xl:text-[48px] tracking-tight leading-none drop-shadow-lg">Face</h3>
-                  <p className="font-sans text-[12px] tracking-[0.2em] uppercase mt-2 opacity-90">The Canvas Essence</p>
+                  <p className="font-sans text-[12px] tracking-[0.2em] uppercase mt-2">The Canvas Essence</p>
                 </div>
               </Link>
             </div>
@@ -390,7 +390,7 @@ export default function HomePage() {
       </section>
 
       {/* 5. Why Inoya Rouge */}
-      <section className="relative bg-warm-pink overflow-hidden pt-6 pb-12 lg:pt-12 lg:pb-8 lg:py-0 lg:h-[650px] 2xl:h-[760px]">
+      <section className="relative bg-warm-pink overflow-hidden pt-6 pb-12 lg:pt-12 lg:pb-8 lg:py-0 lg:grid lg:min-h-[650px] 2xl:min-h-[760px]">
         {/* Background illustration */}
         <div className="absolute inset-0 pointer-events-none">
           {/* Desktop Single Image */}
@@ -419,7 +419,7 @@ export default function HomePage() {
 
           {/* Mobile Header & Text */}
           <div className="lg:hidden flex flex-col items-center text-center w-full pt-6 pb-6 relative z-10">
-            <h2 className="font-display text-[clamp(34px,10vw,50px)] whitespace-nowrap text-[#7A0000] leading-[1.05] m-0 font-normal">
+            <h2 className="font-display text-[clamp(34px,10vw,50px)] text-[#7A0000] leading-[1.05] m-0 font-normal">
               Why Inoya Rouge?
             </h2>
           </div>
@@ -509,11 +509,9 @@ export default function HomePage() {
         />
         <div className="scroll-fade-up relative z-10 max-w-[700px] mx-auto bg-white/30 backdrop-blur-sm border border-white/40 rounded-none px-8 md:px-16 py-12 md:py-16 shadow-xl">
           <div className="text-center">
-            <h2 className="font-accent text-[clamp(40px,5.5vw,66px)] 2xl:text-[76px] text-[#7A0000] tracking-tight leading-[0.9]">
-              Your Shade,
-            </h2>
-            <h2 className="font-accent italic text-[clamp(48px,6.5vw,78px)] 2xl:text-[90px] text-[#7A0000] tracking-tight leading-[0.9]">
-              Your Story.
+            <h2 className="font-accent text-[#7A0000] tracking-tight leading-[0.9]">
+              <span className="block text-[clamp(40px,5.5vw,66px)] 2xl:text-[76px]">Your Shade, </span>
+              <span className="block italic text-[clamp(48px,6.5vw,78px)] 2xl:text-[90px]">Your Story.</span>
             </h2>
           </div>
           <div className="flex justify-center mt-8 md:mt-10">

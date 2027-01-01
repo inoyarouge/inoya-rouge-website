@@ -10,7 +10,8 @@ const CONTROLS = 'a[href], button, input, select, textarea, [tabindex]'
  * dialog; call it from AnimatePresence's onExitComplete. Doing that earlier would let the
  * second press of a double Enter land on the opener and open the dialog again.
  *
- * Every Tab is handled here, because Safari on a Mac skips buttons by default.
+ * Every Tab is handled here, because Safari on a Mac skips buttons by default. That includes
+ * Option+Tab, which Mac users press to reach what Safari skips.
  */
 export function useDialogFocus(
   dialogRef: RefObject<HTMLElement | null>,
@@ -30,7 +31,9 @@ export function useDialogFocus(
     if (!isOpen) return
     const controls = () =>
       Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(CONTROLS) ?? []).filter(
-        (el) => !el.matches(':disabled') && el.tabIndex >= 0 && el.getClientRects().length > 0,
+        (el) => !el.matches(':disabled') && el.tabIndex >= 0 && el.getClientRects().length > 0 &&
+          // Links in a collapsed menu still have a size.
+          getComputedStyle(el).visibility !== 'hidden',
       )
 
     const active = document.activeElement
@@ -44,7 +47,7 @@ export function useDialogFocus(
         onCloseRef.current()
         return
       }
-      if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) return
+      if (e.key !== 'Tab' || e.ctrlKey || e.metaKey) return
       const list = controls()
       if (list.length === 0) return
       e.preventDefault()

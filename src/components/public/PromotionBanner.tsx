@@ -112,10 +112,10 @@ export default function PromotionBanner({ promotion, onEnd }: { promotion: Promo
       <button
         type="button"
         onClick={handleDismiss}
-        aria-label="Dismiss"
-        className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-white/70 hover:text-white"
+        aria-label="Close this offer"
+        className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-white/80 hover:text-white"
       >
-        <X size={16} />
+        <X size={16} aria-hidden="true" />
       </button>
     </div>
   )

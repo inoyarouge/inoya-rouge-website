@@ -1,3 +1,27 @@
+## 2027-01-01 — Accessibility (ADA / WCAG 2.1 AA) fixes on the shop
+
+**Status:** BUILT AND TESTED, not published.
+
+For the public shop only (admin is not included):
+- Text that was too pale is darker: footer, shop filters, form errors, dates, "was" prices, text over photos, About Us reveal text.
+- Keyboard: skip link, menus that open and close without a mouse, visible focus, the phone menu keeps focus inside and closes with Escape.
+- Screen readers: names and states for buttons, customer stories and badges readable, one main heading per page, errors linked to fields.
+- A small "Pause animations" button for the moving strips and wavy backgrounds. They also stand still when the device asks for less motion.
+- The story form has visible labels above its fields.
+- Zoom to 400% without losing content. The "page not found" heading no longer lands on the drawing at any window size.
+- No database change, no price or order change.
+- New files: `NavItem.tsx`, `SkipLink.tsx`, `MotionToggle.tsx` (all in `src/components/public/`), `src/lib/motion.ts`.
+- `body` uses `overflow-x: clip`, not `hidden`: `hidden` breaks the product page's sticky column.
+- Tested on the built files in Chromium and WebKit, phone and desktop:
+  - Automated scan (axe, plus contrast measured from pixels): 0 problems on every page and open menu or form. The live version has about 200.
+  - Keyboard and screen reader checks pass. WebKit's test browser never tabs to links, so those were focused directly there.
+  - Prices, offers, order totals and WhatsApp text from six countries are identical to before. The early taps tests and every shop page still pass.
+- Not tested: a real screen reader, a real iPhone, and the admin.
+- **Next:** publish.
+- To undo: revert the commit and publish.
+
+---
+
 ## 2027-01-01 — Only ₹ and $ prices are required
 
 **Status:** DONE, live on www.inoya.in and admin.inoya.in (GitHub run 53060506531).

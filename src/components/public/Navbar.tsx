@@ -3,6 +3,7 @@ import Image from '@/components/public/BlurImage'
 import MobileNav from './MobileNav'
 import AnchorLink from './AnchorLink'
 import MarketSelector from './MarketSelector'
+import NavItem from './NavItem'
 
 const navLinks = [
   { href: '/', label: 'HOME' },
@@ -40,7 +41,7 @@ export default function Navbar() {
     >
       <div className="site-container px-6 md:px-12 w-full h-full flex items-center">
         {/* Desktop Layout */}
-        <nav className="hidden md:flex items-center justify-between w-full h-full">
+        <nav aria-label="Main" className="hidden md:flex items-center justify-between w-full h-full">
           <Link href="/" className="relative w-[20px] h-[28px] md:w-[22px] md:h-[32px] shrink-0 block">
             <Image
               src="/images/logo/inoya-rouge-logo.png"
@@ -51,7 +52,7 @@ export default function Navbar() {
             />
           </Link>
           {navLinks.map((link) => (
-            <div key={link.href} className={`group/navitem h-full flex items-center${link.textDropdown ? ' relative' : ''}`}>
+            <NavItem key={link.href} className={`h-full flex items-center${link.textDropdown ? ' relative' : ''}`}>
               <Link
                 href={link.href}
                 className="nav-underline-link text-[#211a17] hover:text-burgundy text-[10px] md:text-[14px] font-sans uppercase tracking-[0.0em] py-1 flex items-center transition-colors"
@@ -60,20 +61,19 @@ export default function Navbar() {
               </Link>
 
               {link.textDropdown && (
-                <div className="absolute top-full left-0 min-w-[220px] bg-cream/95 backdrop-blur-md shadow-sm border-t border-black/5
-                  opacity-0 invisible group-hover/navitem:opacity-100 group-hover/navitem:visible transition-all duration-300 transform -translate-y-1 group-hover/navitem:translate-y-0 rounded-b-sm">
+                <div className="nav-panel absolute top-full left-0 min-w-[220px] bg-cream/95 backdrop-blur-md shadow-sm border-t border-black/5 rounded-b-sm">
                   <div className="py-4 flex flex-col gap-1.5">
                     {link.textDropdown.map((item) => (
                       <AnchorLink
                         key={item.name}
                         href={item.href}
-                        className="group/sublink flex items-center justify-between px-6 py-1.5 font-sans text-[11px] uppercase tracking-widest text-[#211a17]/60 hover:text-[#211a17] transition-colors duration-300"
+                        className="group/sublink flex items-center justify-between px-6 py-1.5 font-sans text-[11px] uppercase tracking-widest text-[#211a17]/75 hover:text-[#211a17] transition-colors duration-300"
                       >
                         <span className="relative">
                           {item.name}
                           <span className="absolute -bottom-1 left-0 w-0 h-[1px] bg-[#211a17]/40 group-hover/sublink:w-full transition-all duration-300 ease-out"></span>
                         </span>
-                        <svg className="w-[10px] h-[10px] opacity-0 -translate-x-2 group-hover/sublink:opacity-100 group-hover/sublink:translate-x-0 transition-all duration-300 ease-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <svg aria-hidden="true" className="w-[10px] h-[10px] opacity-0 -translate-x-2 group-hover/sublink:opacity-100 group-hover/sublink:translate-x-0 transition-all duration-300 ease-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                           <path d="M5 12h14M12 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round"/>
                         </svg>
                       </AnchorLink>
@@ -83,12 +83,11 @@ export default function Navbar() {
               )}
 
               {link.dropdown && (
-                <div className="hidden md:block absolute top-full left-0 w-full bg-[#fff8f6] shadow-xl border-t border-black/5
-                  opacity-0 invisible group-hover/navitem:opacity-100 group-hover/navitem:visible mega-dropdown transform -translate-y-3 group-hover/navitem:translate-y-0">
+                <div className="nav-panel nav-panel-mega hidden md:block absolute top-full left-0 w-full bg-[#fff8f6] shadow-xl border-t border-black/5">
                   <div className="site-container px-6 md:px-12 py-10 flex justify-center gap-6 md:gap-12">
                     {link.dropdown.map((item, i) => (
-                      <Link href={item.href} key={item.name} style={{ animationDelay: `${i * 100}ms` }} className="mega-card group/dropitem relative w-[280px] aspect-square rounded-none overflow-hidden shadow-md hover:shadow-xl transition-all duration-500">
-                        <Image src={item.image} alt={item.name} fill quality={70} className="object-cover transform group-hover/dropitem:scale-105 transition-transform duration-700 ease-out" sizes="280px" />
+                      <Link href={item.href} key={item.name} style={{ animationDelay: `${i * 100}ms` }} className="mega-card group/dropitem relative w-[280px] aspect-square rounded-none overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-500">
+                        <Image src={item.image} alt="" fill quality={70} className="object-cover transform group-hover/dropitem:scale-105 transition-transform duration-700 ease-out" sizes="280px" />
                         <div className="absolute inset-0 bg-gradient-to-t from-[#211a17]/80 via-[#211a17]/20 to-transparent opacity-60 group-hover/dropitem:opacity-80 transition-opacity duration-500"></div>
                         <div className="absolute inset-0 flex items-end justify-center pb-8">
                           <span className="text-white font-sans font-medium tracking-widest text-xl drop-shadow-lg translate-y-2 group-hover/dropitem:translate-y-0 transition-transform duration-500">{item.name}</span>
@@ -98,7 +97,7 @@ export default function Navbar() {
                   </div>
                 </div>
               )}
-            </div>
+            </NavItem>
           ))}
           <MarketSelector variant="menu" />
         </nav>
