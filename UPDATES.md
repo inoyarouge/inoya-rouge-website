@@ -1,6 +1,6 @@
 ## 2027-01-01 — Accessibility (ADA / WCAG 2.1 AA) fixes on the shop
 
-**Status:** BUILT AND TESTED, not published.
+**Status:** DONE, live on www.inoya.in (GitHub run 53112228200). Admin was not published; its code did not change.
 
 For the public shop only (admin is not included):
 - Text that was too pale is darker: footer, shop filters, form errors, dates, "was" prices, text over photos, About Us reveal text.
@@ -17,8 +17,9 @@ For the public shop only (admin is not included):
   - Keyboard and screen reader checks pass. WebKit's test browser never tabs to links, so those were focused directly there.
   - Prices, offers, order totals and WhatsApp text from six countries are identical to before. The early taps tests and every shop page still pass.
 - Not tested: a real screen reader, a real iPhone, and the admin.
-- **Next:** publish.
-- To undo: revert the commit and publish.
+- Checked live after the publish, with no order sent: the main pages, prices in all five markets, the order form's errors, the pause button, and
+  that the admin login page still opens.
+- To undo: revert `09b4a25` and publish.
 
 ---
 
