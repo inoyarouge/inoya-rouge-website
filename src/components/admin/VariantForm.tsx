@@ -12,8 +12,10 @@ import DiscountSection, { toDatetimeLocal, validateDiscountInput } from './Disco
 import MarketPricesSection, {
   initialMarketRows,
   serializeMarketRows,
+  mrpError,
   validateMarketRows,
 } from './MarketPricesSection'
+import { MARKETS } from '@/lib/money'
 import { localInputToIso } from '@/lib/datetime'
 import { findUnreadablePhoto } from '@/lib/admin/photos'
 import { Loader2, Upload, X } from 'lucide-react'
@@ -66,9 +68,7 @@ export default function VariantForm({
   const [formError, setFormError] = useState<string | null>(null)
 
   // Discount preview uses the variant's effective base: override if set, else product base.
-  const effectiveBaseForPreview = priceOverride
-    ? priceOverride
-    : productBasePrice.toString()
+  const effectiveBaseForPreview = priceOverride.trim() || productBasePrice.toString()
 
   useEffect(() => {
     return () => {
@@ -121,11 +121,12 @@ export default function VariantForm({
     e.preventDefault()
 
     const validationError =
+      mrpError(priceOverride, MARKETS.in.label, false) ??
       validateDiscountInput(
         discountEnabled, discountType, discountValue, discountStartsAt, discountEndsAt,
         parseFloat(effectiveBaseForPreview),
       ) ??
-      validateMarketRows(marketRows, false, productMarketPrices)
+      validateMarketRows(marketRows, 'shade', productMarketPrices)
     if (validationError) {
       setFormError(validationError)
       return
@@ -271,14 +272,12 @@ export default function VariantForm({
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-end mt-2">
         <label className="block">
-          <span className="text-sm font-medium text-gray-700">MRP override (₹)</span>
+          <span className="text-sm font-medium text-gray-700">India — MRP override (₹)</span>
           <input
-            type="number"
-            step="0.01"
-            min="0"
+            type="text"
+            inputMode="decimal"
             value={priceOverride}
             onChange={(e) => setPriceOverride(e.target.value)}
-            onWheel={(e) => e.currentTarget.blur()}
             placeholder="Leave empty for the product MRP"
             className="mt-1.5 block w-full border border-gray-300 rounded-md px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#720B0B]/40 focus:border-[#720B0B] transition-shadow shadow-sm"
           />
@@ -396,7 +395,6 @@ export default function VariantForm({
       <MarketPricesSection
         rows={marketRows}
         setRows={setMarketRows}
-        required={false}
         inherited={productMarketPrices}
         scope="shade"
         idPrefix={`variant_${variant?.id ?? 'new'}`}

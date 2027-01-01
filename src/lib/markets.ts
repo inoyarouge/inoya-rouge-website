@@ -131,8 +131,8 @@ export function getMarketPricing(
   now = new Date(),
 ): MarketPricing {
   if (market !== 'in') {
-    // Fallback to US prices only if the product has no row for this market (prices are
-    // required in admin, so this is defensive).
+    // The €, R and AED prices are optional in admin: without one, shoppers there see the exact
+    // $ price and its offers. A shade's own price or offer in that market isn't used either.
     let priceMarket: OverseasMarket = market
     let productRow = findRow(product.market_prices, market)
     if (!productRow?.mrp && market !== 'us') {

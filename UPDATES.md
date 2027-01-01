@@ -1,3 +1,26 @@
+## 2027-01-01 — Only ₹ and $ prices are required
+
+**Status:** Built and tested, not live yet.
+
+Admin no longer asks for all five prices. With €, R or AED empty, shoppers there see and pay the exact $ price, with the $ offers.
+- Saving a product and switching it on check only ₹ and $. An offer on an empty price is refused.
+- The $ box is now called "USA and all other countries". The shade form says when the product has no price for a market.
+- The ₹ boxes (product and shade) refuse 0, letters and "1,299", like the other prices.
+- The order form says "Price updated for delivery to …" only when the currency really changes.
+- The shop already showed $ for a missing price, so its price code doesn't change. No database change.
+- Files: `src/lib/money.ts`, `src/lib/markets.ts` (comment), `MarketPricesSection.tsx`, `ProductForm.tsx`, `VariantForm.tsx`,
+  `src/app/admin/(protected)/products/actions.ts`, `BuyNowModal.tsx`.
+- Tested on the built files in Chromium and WebKit, phone and desktop. Nothing was saved to the live database and no order was sent:
+  - Shop built with prices removed: cards, first moment, offers, shades, country changes, order form and WhatsApp text (93 checks).
+  - Admin against a pretend database: every price rule, new product, switching on, shade form, offers, a dropped connection, and every admin page (80 checks).
+  - Every shop page opens without errors, and the early taps tests still pass.
+  - The three products with all five prices, from six countries: same prices, offers, order totals and WhatsApp text as before.
+- Not tested: a real iPhone, and saving in the real admin.
+- **Next:** publish shop and admin after a yes.
+- To undo: revert and publish with admin. Products with empty prices keep showing $.
+
+---
+
 ## 2027-01-01 — Early taps on "Buy now"
 
 **Status:** DONE, live on www.inoya.in (GitHub run 53038783839).

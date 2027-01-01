@@ -7,10 +7,12 @@ import { createProduct, updateProduct } from '@/app/admin/(protected)/products/a
 import DiscountSection, { toDatetimeLocal, validateDiscountInput } from './DiscountSection'
 import MarketPricesSection, {
   initialMarketRows,
+  mrpError,
   serializeMarketRows,
   validateMarketRows,
 } from './MarketPricesSection'
 import { localInputToIso } from '@/lib/datetime'
+import { MARKETS } from '@/lib/money'
 import { Loader2 } from 'lucide-react'
 
 export default function ProductForm({
@@ -54,8 +56,9 @@ export default function ProductForm({
     e.preventDefault()
 
     const validationError =
+      mrpError(basePrice, MARKETS.in.label, true) ??
       validateDiscountInput(discountEnabled, discountType, discountValue, discountStartsAt, discountEndsAt, parseFloat(basePrice)) ??
-      validateMarketRows(marketRows, true)
+      validateMarketRows(marketRows, 'product')
     if (validationError) {
       setError(validationError)
       return
@@ -126,15 +129,12 @@ export default function ProductForm({
         </label>
 
         <label className="block">
-          <span className="text-sm font-medium text-gray-700">MRP (₹) *</span>
+          <span className="text-sm font-medium text-gray-700">India — MRP (₹) *</span>
           <input
-            type="number"
-            required
-            step="0.01"
-            min="0"
+            type="text"
+            inputMode="decimal"
             value={basePrice}
             onChange={(e) => setBasePrice(e.target.value)}
-            onWheel={(e) => e.currentTarget.blur()}
             className="mt-1.5 block w-full border border-gray-300 rounded-md px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#720B0B]/40 focus:border-[#720B0B] transition-shadow shadow-sm"
           />
         </label>
@@ -157,11 +157,10 @@ export default function ProductForm({
         <MarketPricesSection
           rows={marketRows}
           setRows={setMarketRows}
-          required
           scope="product"
           idPrefix={`product_${product?.id ?? 'new'}`}
           title="International prices"
-          hint="Same as India: an MRP and an optional discount (% or flat) for each market. Visitors from any other country see the US prices. A shade can override these in its own form."
+          hint="Only the $ price is required. It is for the USA and every country without its own price here (UK, Canada, Australia and so on). Each price can have its own offer, and a shade can override it in its own form."
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">

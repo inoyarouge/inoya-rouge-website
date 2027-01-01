@@ -10,10 +10,11 @@ type MarketConfig = {
   indianGrouping: boolean
 }
 
+// Only admin shows the labels. Dollars are also for every country without its own price.
 // Symbols are fixed strings (not Intl) so server and browser render identical text.
 export const MARKETS: Record<Market, MarketConfig> = {
   in: { currency: 'INR', label: 'India', prefix: '₹', suffix: '', indianGrouping: true },
-  us: { currency: 'USD', label: 'United States', prefix: '$', suffix: '', indianGrouping: false },
+  us: { currency: 'USD', label: 'USA and all other countries', prefix: '$', suffix: '', indianGrouping: false },
   eu: { currency: 'EUR', label: 'Europe', prefix: '€', suffix: '', indianGrouping: false },
   za: { currency: 'ZAR', label: 'South Africa', prefix: 'R', suffix: '', indianGrouping: false },
   ae: { currency: 'AED', label: 'UAE', prefix: '', suffix: ' AED', indianGrouping: false },

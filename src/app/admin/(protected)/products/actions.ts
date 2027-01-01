@@ -118,16 +118,23 @@ function parseDecimal(raw: unknown, label: string, field: string): number | null
   return Number(v)
 }
 
+/** The product's ₹ price, which every product needs. */
+function parseBasePrice(formData: FormData): number {
+  const mrp = parseDecimal(formData.get('base_price'), MARKETS.in.label, 'MRP')
+  if (mrp == null) throw new Error(`${MARKETS.in.label}: MRP is required`)
+  return mrp
+}
+
 /**
- * Validates the per-market prices without writing anything. Each market mirrors India:
- * an MRP (required on the product, an optional override on a shade) plus an optional
- * % or flat discount with optional dates. Values with more than 2 decimals are rejected so
- * numeric(10,2) never rounds them silently.
+ * Validates the per-market prices without writing anything. Each market mirrors India: an MRP
+ * plus an optional % or flat discount with optional dates. A product needs its $ MRP; without a
+ * €, R or AED one, shoppers there see the $ price. A shade's MRP is an optional override.
+ * Values with more than 2 decimals are rejected so numeric(10,2) never rounds them silently.
  */
-function parseMarketPrices(formData: FormData, required: boolean): MarketPriceInput[] {
+function parseMarketPrices(formData: FormData, scope: 'product' | 'shade'): MarketPriceInput[] {
   const raw = formData.get('market_prices')
   if (typeof raw !== 'string') {
-    if (required) throw new Error('International prices are required')
+    if (scope === 'product') throw new Error('International prices are required')
     return []
   }
   let rows: unknown
@@ -147,7 +154,10 @@ function parseMarketPrices(formData: FormData, required: boolean): MarketPriceIn
     const label = MARKETS[market].label
 
     const mrp = parseDecimal(r.mrp, label, 'MRP')
-    if (mrp == null && required) throw new Error(`${label}: MRP is required`)
+    if (mrp == null && scope === 'product') {
+      if (market === 'us') throw new Error(`${label}: MRP is required`)
+      if (r.discount_type) throw new Error(`${label}: add a price or switch the offer off`)
+    }
 
     let discount: DiscountInput = { enabled: false }
     const type = r.discount_type
@@ -169,8 +179,9 @@ function parseMarketPrices(formData: FormData, required: boolean): MarketPriceIn
     }
     out.push({ market, mrp, discount })
   }
-  if (required && seen.size !== OVERSEAS_MARKETS.length) {
-    throw new Error('International prices are required for every market')
+  // Every market must be sent, also the empty ones: a missing one would keep its old price.
+  if (scope === 'product' && seen.size !== OVERSEAS_MARKETS.length) {
+    throw new Error('Invalid international prices')
   }
   return out
 }
@@ -252,14 +263,15 @@ function revalidateStorefront() {
 /**
  * Adds the product switched off, without its prices. updateProduct, called next with the same
  * form, saves the prices and then switches it on. These are separate requests from the browser,
- * so a dropped connection must never leave a product live without its overseas prices.
+ * so a dropped connection must never leave a product live without its $ price.
  */
 export async function createProduct(formData: FormData): Promise<string> {
   const { supabase } = await requireAdmin()
 
   // Validate everything before any write, so a bad field never leaves a half-saved product.
+  const base_price = parseBasePrice(formData)
   parseDiscount(formData)
-  parseMarketPrices(formData, true)
+  parseMarketPrices(formData, 'product')
 
   const name = formData.get('name') as string
   const baseSlug = slugify(name) || 'product'
@@ -283,7 +295,7 @@ export async function createProduct(formData: FormData): Promise<string> {
       name,
       slug,
       description: (formData.get('description') as string) || null,
-      base_price: parseFloat(formData.get('base_price') as string),
+      base_price,
       category: formData.get('category') as string,
       collection: (formData.get('collection') as string) || null,
       is_active: false,
@@ -310,8 +322,9 @@ export async function createProduct(formData: FormData): Promise<string> {
 export async function updateProduct(id: string, formData: FormData) {
   const { supabase } = await requireAdmin()
 
+  const base_price = parseBasePrice(formData)
   const discount = parseDiscount(formData)
-  const marketPrices = parseMarketPrices(formData, true)
+  const marketPrices = parseMarketPrices(formData, 'product')
 
   const name = formData.get('name') as string
 
@@ -351,7 +364,7 @@ export async function updateProduct(id: string, formData: FormData) {
       name,
       slug,
       description: (formData.get('description') as string) || null,
-      base_price: parseFloat(formData.get('base_price') as string),
+      base_price,
       category: formData.get('category') as string,
       collection: (formData.get('collection') as string) || null,
       is_active: formData.get('is_active') === 'true',
@@ -410,12 +423,18 @@ export async function toggleProductActive(id: string, is_active: boolean) {
   const { supabase } = await requireAdmin()
 
   if (is_active) {
-    // Without these, overseas shoppers would see the ₹ price.
-    const { data, error } = await supabase.from('market_prices').select('market').eq('product_id', id)
+    // Without the $ price, overseas shoppers would see the ₹ price.
+    const { data, error } = await supabase
+      .from('products')
+      .select('base_price, market_prices(market)')
+      .eq('id', id)
+      .single()
     if (error) throw new Error('Failed to toggle product')
-    const missing = OVERSEAS_MARKETS.filter((m) => !data.some((r) => r.market === m))
+    const missing: string[] = []
+    if (!(Number(data.base_price) > 0)) missing.push(MARKETS.in.label)
+    if (!data.market_prices.some((r) => r.market === 'us')) missing.push(MARKETS.us.label)
     if (missing.length > 0) {
-      throw new Error(`Add the international prices first (${missing.map((m) => MARKETS[m].label).join(', ')}). Open the product with Edit.`)
+      throw new Error(`Add the price first (${missing.join('; ')}). Open the product with Edit.`)
     }
   }
 
@@ -437,7 +456,8 @@ export async function createVariant(productId: string, formData: FormData) {
   const { supabase } = await requireAdmin()
 
   const discount = parseDiscount(formData)
-  const marketPrices = parseMarketPrices(formData, false)
+  const price_override = parseDecimal(formData.get('price_override'), MARKETS.in.label, 'MRP')
+  const marketPrices = parseMarketPrices(formData, 'shade')
   await assertShadeFlatDiscounts(supabase, productId, marketPrices)
 
   const { data, error } = await supabase
@@ -447,9 +467,7 @@ export async function createVariant(productId: string, formData: FormData) {
       shade_name: formData.get('shade_name') as string,
       shade_color: (formData.get('shade_color') as string) || null,
       image_url: (formData.get('image_url') as string) || null,
-      price_override: formData.get('price_override')
-        ? parseFloat(formData.get('price_override') as string)
-        : null,
+      price_override,
       is_active: formData.get('is_active') === 'true',
       sort_order: parseInt(formData.get('sort_order') as string) || 0,
       description: (formData.get('description') as string) || null,
@@ -483,7 +501,8 @@ export async function updateVariant(
   const { supabase } = await requireAdmin()
 
   const discount = parseDiscount(formData)
-  const marketPrices = parseMarketPrices(formData, false)
+  const price_override = parseDecimal(formData.get('price_override'), MARKETS.in.label, 'MRP')
+  const marketPrices = parseMarketPrices(formData, 'shade')
   await assertShadeFlatDiscounts(supabase, productId, marketPrices)
 
   const { error } = await supabase
@@ -492,9 +511,7 @@ export async function updateVariant(
       shade_name: formData.get('shade_name') as string,
       shade_color: (formData.get('shade_color') as string) || null,
       image_url: (formData.get('image_url') as string) || null,
-      price_override: formData.get('price_override')
-        ? parseFloat(formData.get('price_override') as string)
-        : null,
+      price_override,
       is_active: formData.get('is_active') === 'true',
       sort_order: parseInt(formData.get('sort_order') as string) || 0,
       description: (formData.get('description') as string) || null,

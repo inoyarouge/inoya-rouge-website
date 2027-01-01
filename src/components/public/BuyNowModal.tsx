@@ -192,6 +192,8 @@ export default function BuyNowModal({
     // isOpen: offer dates are judged again each time the form opens.
     [product, selectedVariant, deliveryMarket, promotions, isOpen],
   )
+  // Two countries can share a currency: without a € price, both the USA and Germany pay in $.
+  const currencyChanged = priceMarket !== getMarketPricing(product, selectedVariant, market).priceMarket
   const isApplied = (key: string) => offerChanges[key] ?? appliedOfferKeys.includes(key)
   const appliedOffers = offers.filter((o) => isApplied(offerKey(o)))
   const priceInfo = priceWithOffers(mrp, appliedOffers)
@@ -454,7 +456,7 @@ export default function BuyNowModal({
                 </div>
                 <div aria-live="polite" className="text-[12px] text-gray-600">
                   {!form.country && <p className="mt-1">Choose where to deliver to see the final price.</p>}
-                  {form.country && deliveryMarket !== market && (
+                  {form.country && currencyChanged && (
                     <p className="mt-1">Price updated for delivery to {place}.</p>
                   )}
                   {offerLost && (

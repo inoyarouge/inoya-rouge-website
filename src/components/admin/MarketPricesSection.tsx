@@ -35,23 +35,35 @@ export function initialMarketRows(rows: MarketPrice[] | undefined): MarketRowsIn
   return out
 }
 
+/** Checks a typed MRP. Returns a readable error, or null. Only spaces counts as empty. */
+export function mrpError(raw: string, label: string, required: boolean): string | null {
+  const v = raw.trim()
+  if (!v) return required ? `${label}: MRP is required.` : null
+  if (!PRICE_RE.test(v) || Number(v) <= 0) {
+    return `${label}: MRP must be a number above 0, without commas and with at most 2 decimals.`
+  }
+  return null
+}
+
 /**
- * Checks the rows before saving.
+ * Checks the rows before saving. A product needs its $ price; the others are optional, and
+ * without one shoppers there see the $ price. In a shade, empty means "same as the product".
  * `inherited` = the product's rows, used to check a shade's flat discount against the
  * product MRP when the shade has no MRP override.
  */
 export function validateMarketRows(
   rows: MarketRowsInput,
-  required: boolean,
+  scope: 'product' | 'shade',
   inherited?: MarketPrice[],
 ): string | null {
   for (const m of OVERSEAS_MARKETS) {
     const r = rows[m]
     const label = MARKETS[m].label
     const mrp = r.mrp.trim()
-    if (!mrp && required) return `${label}: MRP is required.`
-    if (mrp && (!PRICE_RE.test(mrp) || Number(mrp) <= 0)) {
-      return `${label}: MRP must be a positive number with at most 2 decimals.`
+    const priceErr = mrpError(mrp, label, scope === 'product' && m === 'us')
+    if (priceErr) return priceErr
+    if (!mrp && scope === 'product' && r.discountEnabled) {
+      return `${label}: add a price or switch the offer off.`
     }
     const effectiveMrp = mrp ? Number(mrp) : inherited?.find((x) => x.market === m)?.mrp ?? undefined
     const err = validateDiscountInput(
@@ -90,7 +102,6 @@ const fieldCls =
 export default function MarketPricesSection({
   rows,
   setRows,
-  required,
   inherited,
   title,
   hint,
@@ -99,7 +110,6 @@ export default function MarketPricesSection({
 }: {
   rows: MarketRowsInput
   setRows: (rows: MarketRowsInput) => void
-  required: boolean
   /** The product's rows, shown as placeholders in a shade's form. */
   inherited?: MarketPrice[]
   title: string
@@ -122,12 +132,14 @@ export default function MarketPricesSection({
           const r = rows[m]
           const cfg = MARKETS[m]
           const parent = inherited?.find((x) => x.market === m)
+          const symbol = cfg.prefix || cfg.currency
+          const noProductPrice = scope === 'shade' && parent?.mrp == null
           const previewMrp = r.mrp.trim() || (parent?.mrp != null ? String(parent.mrp) : '')
           return (
             <div key={m} className="grid gap-4 border-t border-gray-100 pt-5 first:border-t-0 first:pt-0">
               <label className="block">
                 <span className="text-sm font-medium text-gray-700">
-                  {cfg.label} — {scope === 'shade' ? 'MRP override' : 'MRP'} ({cfg.currency}){required ? ' *' : ''}
+                  {cfg.label} — {scope === 'shade' ? 'MRP override' : 'MRP'} ({cfg.currency}){scope === 'product' && m === 'us' ? ' *' : ''}
                 </span>
                 <input
                   type="text"
@@ -138,11 +150,19 @@ export default function MarketPricesSection({
                     scope === 'shade'
                       ? parent?.mrp != null
                         ? `Leave empty for the product MRP (${parent.mrp})`
-                        : 'Leave empty for the product MRP'
-                      : 'e.g. 27.95'
+                        : undefined
+                      : m === 'us'
+                        ? 'e.g. 27.95'
+                        : 'Leave empty to use the $ price'
                   }
                   className={fieldCls}
                 />
+                {noProductPrice && (
+                  <span className="mt-1 block text-xs text-gray-500">
+                    Add the product&apos;s {symbol} price first.
+                    {m !== 'us' && ' Until then this isn’t used, and shoppers there see the $ price.'}
+                  </span>
+                )}
               </label>
 
               <DiscountSection
