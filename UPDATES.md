@@ -15,7 +15,9 @@ Admin no longer asks for all five prices. With €, R or AED empty, shoppers the
   - Admin against a pretend database: every price rule, new product, switching on, shade form, offers, a dropped connection, and every admin page (80 checks).
   - Every shop page opens without errors, and the early taps tests still pass.
   - The three products with all five prices, from six countries: same prices, offers, order totals and WhatsApp text as before.
-- Not tested: a real iPhone, and saving in the real admin.
+- Tested with real saves on admin.inoya.in: a test product and shade with prices added, emptied, refused and switched on, then deleted (21 checks).
+  All products, shades, prices and collections are identical to the copy taken before. The test product was never published.
+- Not tested: a real iPhone.
 - Checked live after the publish: prices in all five markets, an order form up to the WhatsApp message (not sent), the main pages, the admin
   login page, and that admin has the new form.
 - **Next:** tell the client that €, R and AED can be left empty.
