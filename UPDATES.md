@@ -1,6 +1,6 @@
 ## 2027-01-01 — Only ₹ and $ prices are required
 
-**Status:** Built and tested, not live yet.
+**Status:** DONE, live on www.inoya.in and admin.inoya.in (GitHub run 53060506531).
 
 Admin no longer asks for all five prices. With €, R or AED empty, shoppers there see and pay the exact $ price, with the $ offers.
 - Saving a product and switching it on check only ₹ and $. An offer on an empty price is refused.
@@ -16,8 +16,10 @@ Admin no longer asks for all five prices. With €, R or AED empty, shoppers the
   - Every shop page opens without errors, and the early taps tests still pass.
   - The three products with all five prices, from six countries: same prices, offers, order totals and WhatsApp text as before.
 - Not tested: a real iPhone, and saving in the real admin.
-- **Next:** publish shop and admin after a yes.
-- To undo: revert and publish with admin. Products with empty prices keep showing $.
+- Checked live after the publish: prices in all five markets, an order form up to the WhatsApp message (not sent), the main pages, the admin
+  login page, and that admin has the new form.
+- **Next:** tell the client that €, R and AED can be left empty.
+- To undo: revert `af95afe` and publish with admin. Products with empty prices keep showing $.
 
 ---
 
